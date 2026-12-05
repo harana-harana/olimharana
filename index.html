@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b6e4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Olimpiade">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Latihan Olimpiade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ramah dan jelas, seperti pelatih olimpiade yang sabar
+   IDEA: lembar soal olimpiade + buku catatan "soal yang harus diulang"
+   COLOUR and TYPE: hijau zamrud #0b6e4f, aksen emas #f4b400, Lexend
+   LAYOUT: beranda → pilih mapel → pilih paket → soal satu per layar → skor → pembahasan / soal ulang */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f7f5,#0b1814);--card:light-dark(#ffffff,#12241e);--ink:light-dark(#12241e,#e6f2ed);
+--mute:light-dark(#587068,#9db8ae);--line:light-dark(#d6e4de,#24413a);--pri:#0b6e4f;--pri2:light-dark(#0b6e4f,#4fd1a5);
+--gold:#f4b400;--ok:light-dark(#1f8a4c,#4fd18a);--okbg:light-dark(#e6f6ec,#123526);--no:light-dark(#c9372c,#ff7b70);--nobg:light-dark(#fdebea,#3a1a1a);
+--half:light-dark(#9a6a00,#ffd36b);--halfbg:light-dark(#fff6dc,#33290f);--sel:light-dark(#e3f4ec,#173a2f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Lexend,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{background:var(--pri);color:#fff;padding:14px max(4vw,14px)}
+.top .in{max-width:1000px;margin:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:19px;margin:0;font-weight:600;flex:1}
+.top nav{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.top nav[hidden]{display:none}
+.top nav button{background:transparent;border:0;color:#d9f2e8;border-radius:10px;padding:8px 11px;min-height:44px;font-weight:500}
+.top nav button.on{background:#ffffff26;color:#fff}.top nav button[hidden]{display:none}
+.top nav #who{font-size:14px;color:#d9f2e8;padding:0 6px;max-width:15ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top nav #out{border:1.5px solid #ffffff66}
+.badge[hidden]{display:none}.badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:var(--gold);color:#3a2a00;font-size:12px;font-weight:700;margin-left:4px;line-height:20px;text-align:center}
+main{max-width:1000px;margin:auto;padding:22px max(4vw,14px) 70px}
+.hero{background:var(--pri);color:#fff;border-radius:22px;padding:clamp(22px,4vw,40px);position:relative;overflow:hidden}
+.hero h2{font-size:clamp(28px,5vw,42px);line-height:1.1;margin:0 0 10px;max-width:16ch}
+.hero p{margin:0;max-width:58ch;color:#d9f2e8}
+.hero svg{position:absolute;right:-10px;bottom:-20px;width:min(260px,40%);opacity:.95}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:20px}
+.mcard{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:20px;text-align:left;color:var(--ink);display:grid;gap:7px;transition:transform .15s;align-content:start}
+.mcard:hover:not(:disabled){transform:translateY(-3px);border-color:var(--pri2)}
+.mcard:disabled{opacity:.6;cursor:default}
+.mcard b{font-size:22px;line-height:1.2}.mcard small{color:var(--mute)}
+.mcard .ic{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-weight:700;font-size:20px;color:#2a1f00;background:var(--gold)}
+.mcard .go{margin-top:4px;font-weight:600;color:var(--pri2)}.mcard .last{font-size:14px;color:var(--ok)}
+.mcard.big{padding:26px}.mcard.big b{font-size:26px}
+.pbar{display:block;height:7px;background:var(--line);border-radius:9px;overflow:hidden}.pbar i{display:block;height:100%}
+.note{margin-top:18px;color:var(--mute);font-size:14px;max-width:72ch}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.bar .t{font-weight:600;flex:1}
+.h2{font-size:22px;font-weight:600;margin:0 0 4px}
+.prog{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:16px}.prog i{display:block;height:100%;background:var(--gold);transition:width .2s}
+.timer{font-variant-numeric:tabular-nums;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:4px 12px;font-weight:600}
+.timer.low{color:var(--no);border-color:var(--no)}
+.qcard{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,26px);margin-bottom:14px}
+.qhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.no{background:var(--pri);color:#fff;border-radius:10px;padding:2px 12px;font-weight:600}
+.tag{font-size:13px;border:1px solid var(--line);border-radius:99px;padding:2px 10px;color:var(--mute)}
+@media(max-width:560px){.hero svg{display:none}.hero{padding-right:22px}}
+.q{margin:4px 0 12px}.q p{margin:0 0 8px}.q .bacaan{background:#f6faf8;border-left:4px solid #9fd8c0;border-radius:8px;padding:10px 14px;margin:0 0 10px;line-height:1.7}
+.fig{display:block;width:100%;height:auto;margin:10px 0 12px;color:var(--ink)}
+.opts{display:grid;gap:9px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-height:48px}
+.opt .k{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center;font-size:14px;font-weight:600}
+.opt.on{background:var(--sel);border-color:var(--pri2)}.opt.on .k{background:var(--pri2);border-color:var(--pri2);color:#fff}
+.opt.key{background:var(--okbg);border-color:var(--ok)}.opt.bad{background:var(--nobg);border-color:var(--no)}
+.opt .mark{margin-left:auto;font-size:13px;font-weight:600;white-space:nowrap}
+.opt table.tb{margin:0}
+.isi{display:grid;gap:10px}.isi label{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.isi .lb{font-weight:500;min-width:6ch}
+.isi input{padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:46px;width:min(260px,100%)}
+.isi input.ok{border-color:var(--ok);background:var(--okbg)}.isi input.bad{border-color:var(--no);background:var(--nobg)}
+.isi .u{color:var(--mute)}.hint{font-size:14px;color:var(--pri2);margin-top:2px}
+.keyline{font-size:14px;color:var(--ok);font-weight:600}
+.exp{margin-top:14px;border-top:1.5px dashed var(--line);padding-top:12px}
+.exp .h{display:block;color:var(--pri2);margin-bottom:4px}.exp ol,.exp ul{margin:4px 0 8px;padding-left:22px}.exp li{margin-bottom:4px}.exp p{margin:4px 0 8px}
+.kor{margin-top:10px;font-size:14px;background:var(--halfbg);border-left:4px solid var(--gold);border-radius:0 10px 10px 0;padding:8px 12px}
+pre.calc{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border-radius:10px;padding:10px 14px;overflow-x:auto;font-size:15px}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.9em;line-height:1.15;margin:0 2px}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}.frac>span:last-child{padding:0 3px}
+.ov{border-top:1.5px solid currentColor;padding-top:1px}.ix{font-size:.6em;margin-right:-4px;vertical-align:.9em}
+table.tb{border-collapse:collapse;margin:8px 0 10px;font-size:15px;max-width:100%}
+table.tb th,table.tb td{border:1px solid var(--line);padding:5px 10px;text-align:center}
+table.tb th{background:var(--sel);font-weight:600}table.tb.nohead thead{display:none}
+table.tb.mini{font-size:13px}table.tb.mini th,table.tb.mini td{padding:3px 7px}
+.ico{display:inline-block;border-radius:50%;vertical-align:middle;margin:1px}
+.ico.ib{width:20px;height:20px;background:#e8590c}.ico.is{width:12px;height:12px;background:#ffa94d}
+.ket{font-size:14px;color:var(--mute)}
+.nav{display:flex;gap:10px;justify-content:space-between;margin:14px 0;flex-wrap:wrap}
+.btn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 18px;min-height:46px;font-weight:600}
+.btn.p{background:var(--pri);border-color:var(--pri);color:#fff}.btn.y{background:var(--gold);border-color:var(--gold);color:#2a1f00}
+.btn.sm{min-height:40px;padding:7px 13px;font-size:14px}.btn:disabled{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:7px;margin:12px 0}
+.grid button{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:600}
+.grid button.done{background:var(--sel);border-color:var(--pri2)}.grid button.cur{outline:3px solid var(--gold)}
+.grid button.r1{background:var(--okbg);border-color:var(--ok);color:var(--ok)}.grid button.r0{background:var(--nobg);border-color:var(--no);color:var(--no)}.grid button.rh{background:var(--halfbg);border-color:var(--half);color:var(--half)}
+.res{font-size:13px;font-weight:600;border-radius:99px;padding:2px 10px}.r1.res{background:var(--okbg);color:var(--ok)}.r0.res{background:var(--nobg);color:var(--no)}.rh.res{background:var(--halfbg);color:var(--half)}
+.score{background:var(--pri);color:#fff;border-radius:22px;padding:24px;display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center}
+.score h2{margin:0 0 6px;font-size:clamp(22px,3.6vw,30px)}.score p{margin:0 0 6px;color:#d9f2e8}
+.ring{width:140px;height:140px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.stats span{background:#ffffff22;border-radius:99px;padding:3px 12px;font-size:14px}
+.choice{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:16px 0}
+.choice button{text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px;color:var(--ink);display:grid;gap:4px}
+.choice button b{font-size:17px}.choice button small{color:var(--mute)}.choice button:hover{border-color:var(--pri2)}
+.filter{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.filter button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 14px;min-height:40px}
+.filter button.on{background:var(--pri2);color:#fff;border-color:var(--pri2)}
+.modal{position:fixed;inset:0;background:#0008;display:none;place-items:center;padding:20px;z-index:9}.modal.show{display:grid}
+.modal .box{background:var(--card);border-radius:18px;padding:24px;max-width:440px;width:100%}.modal h3{margin:0 0 8px}
+.auth{display:grid;grid-template-columns:1fr minmax(290px,410px);gap:26px;align-items:start;margin-top:8px}
+.auth .aside{background:var(--pri);color:#fff;border-radius:22px;padding:clamp(22px,4vw,38px)}
+.auth .aside h2{font-size:clamp(28px,4.4vw,40px);line-height:1.1;margin:0 0 12px}
+.auth .aside p{color:#d9f2e8;margin:0 0 10px}.auth .mini{font-size:14px;border-top:1px solid #ffffff33;padding-top:12px}
+.aform{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:22px;display:grid;gap:12px}
+.aform label{display:grid;gap:4px;font-size:14px;font-weight:500}
+.aform input,.fil select{padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.aform .two{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:12px;padding:4px}
+.tabs button{border:0;background:transparent;color:var(--mute);border-radius:9px;padding:8px;min-height:40px;font-weight:600}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+.err{color:var(--no);font-size:14px;margin:0;min-height:1em}
+.dhead{display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.dhead h2{margin:0;font-size:clamp(22px,3.4vw,30px);line-height:1.15}.mute{color:var(--mute);margin:2px 0 0}
+.fil{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tiles div{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px}
+.tiles small{color:var(--mute);display:block}.tiles b{font-size:28px;font-variant-numeric:tabular-nums}
+.insight{background:var(--halfbg);border-left:4px solid var(--gold);border-radius:0 12px 12px 0;padding:12px 16px;margin:14px 0}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.ph h3{margin:0}
+.chart{width:100%;height:auto;display:block}
+.tw{overflow-x:auto}.hist{width:100%;border-collapse:collapse;font-size:14px}
+.hist th,.hist td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.hist th{color:var(--mute);font-weight:500}
+.lnk{background:none;border:0;padding:0;color:var(--pri2);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.empty{background:var(--card);border:1.5px dashed var(--line);border-radius:16px;padding:20px;margin:10px 0}.empty p{color:var(--mute);margin:4px 0 12px}
+.rgroup{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px 18px;margin-top:12px}
+.rgroup h3{margin:0 0 2px;font-size:18px}.rgroup .nos{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.rgroup .nos span{border:1.5px solid var(--no);color:var(--no);background:var(--nobg);border-radius:9px;padding:2px 9px;font-weight:600;font-size:14px}
+.pill{display:inline-block;font-size:12px;border-radius:99px;padding:1px 9px;font-weight:600}
+.pill.wait{background:var(--halfbg);color:var(--half)}.pill.ready{background:var(--okbg);color:var(--ok)}
+.saved{font-size:14px;margin-top:8px!important}
+@media(max-width:640px){.score{grid-template-columns:1fr;justify-items:start}.ring{width:110px;height:110px}.hero svg{opacity:.2}}
+@media(max-width:760px){.auth{grid-template-columns:1fr}.top nav{width:100%}.top nav #who{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><h1 id="ttl">Latihan Olimpiade</h1>
+<nav id="nav" hidden><button data-v="home">Beranda</button><button data-v="lat">Latihan</button><button data-v="ulang">Soal Ulang<span class="badge" id="nUlang" hidden></span></button><button data-v="dash">Dashboard</button><button data-v="adm" id="navAdm" hidden>Rekap Admin</button><span id="who"></span><button id="out">Keluar</button></nav></div></header>
+<main id="app"></main>
+<div class="modal" id="modal"><div class="box"><h3 id="mT"></h3><p id="mP"></p><div class="nav"><button class="btn" id="mNo">Kembali</button><button class="btn p" id="mYes">Ya</button></div></div></div>
+
+<script src="config.js"></script>
+<script src="data/bank.js"></script>
+<script src="data/mtk3-l01-02.js"></script>
+<script src="data/mtk3-l03-07.js"></script>
+<script src="data/mtk3-l08-10.js"></script>
+<script src="data/mtk3-l11-17.js"></script>
+<script src="data/mtk3-l04-05-12.js"></script>
+<script src="data/cosmii-bind56.js"></script>
+<script>
+/* ================= DASAR ================= */
+const SUB = window.MAPEL;
+const GRP = window.KELOMPOK || { umum: { name: 'Soal Latihan', ic: '★', col: '#0b6e4f', desc: '' } };
+Object.values(SUB).forEach(s => { if (!s.grp || !GRP[s.grp]) s.grp = Object.keys(GRP)[0] });
+const mName = k => (Object.keys(GRP).length > 1 ? GRP[SUB[k].grp].name + ' · ' : '') + SUB[k].name;
+Object.values(SUB).forEach(s => s.packs.sort((a, b) => a.id.localeCompare(b.id)));
+const DUR_DEFAULT = (window.OMNAS_DURASI_MENIT || 60) * 60;
+const API_URL = String(window.OMNAS_API_URL || '').trim(), REMOTE = !!API_URL;
+const app = document.getElementById('app'), nav = document.getElementById('nav'), ttl = document.getElementById('ttl'), who = document.getElementById('who');
+const L = 'ABCDE';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } }, del(k) { try { localStorage.removeItem(k) } catch (e) { } } };
+const rid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+const okUser = u => /^[a-z0-9._]{3,30}$/.test(u);
+async function sha(s) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('') } catch (e) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return 'x' + h } }
+const num = x => String(Math.round(x * 10) / 10).replace('.', ',');
+const fmt = s => { s = Math.max(0, s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), d = s % 60; return (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(d).padStart(2, '0') };
+const dstr = t => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+const dfull = t => new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); if (m < 1) return 'baru saja'; if (m < 60) return m + ' menit lalu'; const h = Math.round(m / 60); if (h < 24) return h + ' jam lalu'; const d = Math.round(h / 24); return d + ' hari lalu' };
+const P = (k, p) => SUB[k] && SUB[k].packs.find(x => x.id === p);
+const durOf = p => (p.dur ? p.dur * 60 : DUR_DEFAULT);
+const tname = q => q.t === 'isi' ? (q.parts.length > 1 ? 'Isian (beberapa jawaban)' : 'Isian singkat') : q.bs ? 'Benar / Salah' : 'Pilihan ganda';
+function modal(t, p, yes, fnYes, no) { const m = document.getElementById('modal'); document.getElementById('mT').textContent = t; document.getElementById('mP').textContent = p; const y = document.getElementById('mYes'), n = document.getElementById('mNo'); y.textContent = yes || 'Ya'; n.textContent = no || 'Kembali'; m.classList.add('show'); n.onclick = () => m.classList.remove('show'); y.onclick = () => { m.classList.remove('show'); fnYes() } }
+
+/* ================= PENILAIAN ================= */
+function normTxt(s) { return String(s ?? '').toLowerCase().replace(/[−–—]/g, '-').replace(/rp\.?/g, '').replace(/\s+/g, ' ').replace(/\s*([:,/()&-])\s*/g, '$1').trim() }
+function parseNum(s0) {
+  let s = normTxt(s0).replace(/(cm³|cm²|cm|km|kg|m²|m³|liter|menit|detik|jam|tahun|orang|buah|ubin|°|%|derajat)$/g, '').trim();
+  const mx = s.match(/^(-?\d+)\s+(\d+)\/(\d+)$/); if (mx) return (+mx[1] < 0 ? -1 : 1) * (Math.abs(+mx[1]) + mx[2] / mx[3]);
+  s = s.replace(/\s/g, '');
+  const fr = s.match(/^(-?\d+(?:[.,]\d+)?)\/(\d+(?:[.,]\d+)?)$/); if (fr) return parseNum(fr[1]) / parseNum(fr[2]);
+  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^-?\d+,\d+$/.test(s)) s = s.replace(',', '.');
+  else if (!/^-?\d+(\.\d+)?$/.test(s)) return NaN;
+  return parseFloat(s);
+}
+function matchAns(given, acc) {
+  const g = normTxt(given); if (!g) return false;
+  for (const a of acc) {
+    if (normTxt(a) === g) return true;
+    if (normTxt(a).replace(/[()\s]/g, '') === g.replace(/[()\s]/g, '')) return true;
+    const x = parseNum(g), y = parseNum(a);
+    if (!isNaN(x) && !isNaN(y) && Math.abs(x - y) <= 1e-6 * Math.max(1, Math.abs(y))) return true;
+  }
+  return false;
+}
+const blank = q => q.t === 'isi' ? q.parts.map(() => '') : null;
+const answered = (q, a) => q.t === 'isi' ? a.some(v => String(v).trim()) : a !== null && a !== undefined;
+function grade(q, a) {
+  if (q.t === 'pg') return a === q.a || (q.alt || []).includes(a) ? 1 : 0;
+  const acc = q.parts.map((p, i) => matchAns(a[i], p.a.concat(q.also && q.parts.length === 1 ? q.also : [])));
+  const b = acc.filter(Boolean).length; return b === q.parts.length ? 1 : b ? .5 : 0;
+}
+function resTag(q, a) { const g = grade(q, a); return g === 1 ? '<span class="res r1">Benar</span>' : g ? '<span class="res rh">Benar sebagian</span>' : '<span class="res r0">' + (answered(q, a) ? 'Salah' : 'Tidak dijawab') + '</span>' }
+
+/* ================= PENYIMPANAN (lokal / Google Apps Script) ================= */
+const Local = {
+  async register(d) {
+    const users = LS.get('om-users') || {}, u = String(d.username || '').toLowerCase().trim();
+    if (!okUser(u)) return { ok: false, msg: 'Nama pengguna 3–30 karakter: huruf kecil, angka, titik, atau garis bawah.' };
+    if (users[u]) return { ok: false, msg: 'Nama pengguna sudah dipakai.' };
+    const salt = rid(); users[u] = { nama: d.nama, kelas: d.kelas || '', sekolah: d.sekolah || '', salt, hash: await sha(salt + d.password), dibuat: Date.now(), peran: u === 'admin' ? 'admin' : 'siswa' };
+    LS.set('om-users', users); return Local.login(d);
+  },
+  async login(d) {
+    const users = LS.get('om-users') || {}, u = String(d.username || '').toLowerCase().trim(), x = users[u];
+    if (!x || x.hash !== await sha(x.salt + d.password)) return { ok: false, msg: 'Nama pengguna atau kata sandi salah.' };
+    const token = rid(), s = LS.get('om-sessions') || {}; s[token] = u; LS.set('om-sessions', s);
+    return { ok: true, token, user: { username: u, nama: x.nama, kelas: x.kelas, sekolah: x.sekolah, peran: x.peran } };
+  },
+  async me(d) { const u = (LS.get('om-sessions') || {})[d.token], x = u && (LS.get('om-users') || {})[u]; return x ? { ok: true, user: { username: u, nama: x.nama, kelas: x.kelas, sekolah: x.sekolah, peran: x.peran } } : { ok: false } },
+  async logout(d) { const s = LS.get('om-sessions') || {}; delete s[d.token]; LS.set('om-sessions', s); return { ok: true } },
+  async saveResult(d) { const u = (LS.get('om-sessions') || {})[d.token]; if (!u) return { ok: false, msg: 'Sesi habis' }; const k = 'om-res-' + u, a = LS.get(k) || []; a.push(d.result); LS.set(k, a); return { ok: true } },
+  async results(d) { const u = (LS.get('om-sessions') || {})[d.token]; if (!u) return { ok: false }; return { ok: true, results: LS.get('om-res-' + u) || [] } },
+  async adminData(d) {
+    const u = (LS.get('om-sessions') || {})[d.token], users = LS.get('om-users') || {};
+    if (!u || users[u].peran !== 'admin') return { ok: false, msg: 'Akun ini bukan admin.' };
+    const list = Object.entries(users).map(([k, x]) => ({ username: k, nama: x.nama, kelas: x.kelas, sekolah: x.sekolah, peran: x.peran, dibuat: x.dibuat }));
+    return { ok: true, users: list, results: list.flatMap(x => (LS.get('om-res-' + x.username) || []).map(r => Object.assign({ username: x.username }, r))) };
+  }
+};
+async function call(action, data) {
+  if (!REMOTE) return Local[action](data || {});
+  const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action }, data || {})) });
+  return r.json();
+}
+let SESS = null, RES = [];
+const pendKey = () => 'om-pending-' + SESS.user.username;
+async function flushPending() { const p = LS.get(pendKey()) || []; if (!p.length) return; const left = []; for (const r of p) { try { const x = await call('saveResult', { token: SESS.token, result: r }); if (!x.ok) left.push(r) } catch (e) { left.push(r) } } LS.set(pendKey(), left) }
+async function loadResults() {
+  try { const x = await call('results', { token: SESS.token }); if (x.ok) RES = x.results || [] } catch (e) { }
+  const seen = new Set(RES.map(r => r.id)); (LS.get(pendKey()) || []).forEach(r => { if (!seen.has(r.id)) RES.push(r) }); RES.sort((a, b) => a.ts - b.ts);
+}
+async function saveResult(r) { RES.push(r); let ok = false; try { const x = await call('saveResult', { token: SESS.token, result: r }); ok = x.ok } catch (e) { } if (!ok) { const p = LS.get(pendKey()) || []; p.push(r); LS.set(pendKey(), p) } return ok }
+const tests = (res) => (res || RES).filter(r => !r.kind);
+
+/* ================= BANK SOAL ULANG ================= */
+// dari riwayat: soal yang salah di latihan dan belum dijawab benar sesudahnya
+function reviewBank(res) {
+  const st = {};
+  (res || RES).slice().sort((a, b) => a.ts - b.ts).forEach(r => {
+    if (!r.kind) {
+      (r.wrong || []).forEach(qi => { const k = r.subj + '|' + r.pack + '|' + qi; if (!st[k] || st[k].done) st[k] = { subj: r.subj, pack: r.pack, qi, since: r.ts, tries: 0, done: false }; else st[k].since = r.ts });
+      (r.right || []).forEach(qi => { const k = r.subj + '|' + r.pack + '|' + qi; if (st[k] && !st[k].done) { st[k].done = true; st[k].doneTs = r.ts } });
+    } else if (r.kind === 'ulang') {
+      const k = r.subj + '|' + r.pack + '|' + r.qi; if (!st[k]) return; st[k].tries++; st[k].lastTry = r.ts; if (r.ok) { st[k].done = true; st[k].doneTs = r.ts }
+    }
+  });
+  return Object.values(st).filter(x => P(x.subj, x.pack) && P(x.subj, x.pack).qs[x.qi]);
+}
+const pending = res => reviewBank(res).filter(x => !x.done);
+function updBadge() { const n = pending().length, b = document.getElementById('nUlang'); b.hidden = !n; b.textContent = n }
+
+/* ================= MASUK / DAFTAR ================= */
+function authScreen(mode, msg) {
+  stopT(); nav.hidden = true; ttl.textContent = 'Latihan Olimpiade'; const reg = mode === 'reg';
+  app.innerHTML = `<section class="auth"><div class="aside"><h2>${reg ? 'Buat akun latihan' : 'Masuk untuk mulai latihan'}</h2><p>Latihan soal olimpiade per paket, lengkap dengan kunci dan pembahasan. Soal yang salah tersimpan otomatis untuk diulang kapan saja.</p>${REMOTE ? '' : '<p class="mini">Mode uji coba: akun dan nilai tersimpan di perangkat ini saja. Setelah dihubungkan ke Google Apps Script, akun tersimpan di Google Sheets dan bisa dibuka dari perangkat mana pun.</p>'}</div>
+  <form class="aform" id="af" autocomplete="on"><div class="tabs"><button type="button" class="${reg ? '' : 'on'}" data-m="in">Masuk</button><button type="button" class="${reg ? 'on' : ''}" data-m="reg">Daftar</button></div>
+  ${reg ? `<label>Nama lengkap<input name="nama" required maxlength="60" autocomplete="name"></label><div class="two"><label>Kelas<input name="kelas" maxlength="10" placeholder="6A"></label><label>Sekolah<input name="sekolah" maxlength="60"></label></div>` : ''}
+  <label>Nama pengguna<input name="username" required maxlength="30" autocomplete="username" autocapitalize="none" placeholder="contoh: rina.6a"></label>
+  <label>Kata sandi<input name="password" type="password" required minlength="6" autocomplete="${reg ? 'new-password' : 'current-password'}"></label>
+  ${reg ? '<label>Ulangi kata sandi<input name="password2" type="password" required minlength="6" autocomplete="new-password"></label>' : ''}
+  <p class="err" id="aerr">${msg ? esc(msg) : ''}</p><button class="btn p" type="submit" id="asub">${reg ? 'Daftar & masuk' : 'Masuk'}</button></form></section>`;
+  app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => authScreen(b.dataset.m));
+  document.getElementById('af').onsubmit = async e => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), er = document.getElementById('aerr'), sb = document.getElementById('asub');
+    f.username = String(f.username || '').toLowerCase().trim();
+    if (reg && f.password !== f.password2) { er.textContent = 'Kata sandi dan ulangannya tidak sama.'; return }
+    if (reg && !okUser(f.username)) { er.textContent = 'Nama pengguna 3–30 karakter: huruf kecil, angka, titik, atau garis bawah (tanpa spasi).'; return }
+    sb.disabled = true; sb.textContent = 'Memproses…'; er.textContent = '';
+    try { const x = await call(reg ? 'register' : 'login', f); if (!x.ok) { er.textContent = x.msg || 'Gagal.'; sb.disabled = false; sb.textContent = reg ? 'Daftar & masuk' : 'Masuk'; return } SESS = { token: x.token, user: x.user }; LS.set('om-sess', SESS); await enter() }
+    catch (err) { er.textContent = 'Tidak bisa terhubung ke server. Periksa koneksi internet lalu coba lagi.'; sb.disabled = false; sb.textContent = reg ? 'Daftar & masuk' : 'Masuk' }
+  };
+  scrollTo(0, 0);
+}
+async function enter() { app.innerHTML = '<p class="note" style="text-align:center;padding:40px 0">Memuat data akun…</p>'; await flushPending(); await loadResults(); nav.hidden = false; who.textContent = SESS.user.nama; document.getElementById('navAdm').hidden = SESS.user.peran !== 'admin'; updBadge(); home() }
+async function boot() {
+  const s = LS.get('om-sess'); if (!s) { authScreen('in'); return }
+  app.innerHTML = '<p class="note" style="text-align:center;padding:40px 0">Memeriksa sesi…</p>';
+  try { const x = await call('me', { token: s.token }); if (x.ok) { SESS = { token: s.token, user: x.user }; await enter(); return } } catch (e) { SESS = s; await enter(); return }
+  LS.del('om-sess'); authScreen('in', 'Sesi berakhir, silakan masuk lagi.');
+}
+document.getElementById('out').onclick = () => guard(async () => { try { await call('logout', { token: SESS.token }) } catch (e) { } LS.del('om-sess'); SESS = null; RES = []; authScreen('in') });
+nav.querySelectorAll('[data-v]').forEach(b => b.onclick = () => guard(() => ({ home, lat: latihan, ulang, dash: () => dash(), adm: () => admin() })[b.dataset.v]()));
+/* ================= PASANG DI HP (PWA) ================= */
+const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+let DEFP = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); DEFP = e; });
+function pasang() {
+  if (DEFP) { DEFP.prompt(); DEFP.userChoice.finally(() => { DEFP = null }); return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  modal('Pasang di HP', ios
+    ? 'iPhone/iPad: buka alamat ini di Safari, ketuk tombol Bagikan (kotak dengan panah ke atas), lalu pilih "Tambah ke Layar Utama". Ikon Latihan Olimpiade akan muncul di layar HP.'
+    : 'Android: buka alamat ini di Chrome, ketuk menu titik tiga di kanan atas, lalu pilih "Instal aplikasi" atau "Tambahkan ke layar utama". Ikon Latihan Olimpiade akan muncul di layar HP.', 'Mengerti', () => {}, 'Tutup');
+}
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { try { navigator.serviceWorker.register('sw.js').catch(() => {}) } catch (e) {} }
+
+function setNav(v) { nav.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v)) }
+
+/* ================= BERANDA ================= */
+function home() {
+  stopT(); setNav('home'); ttl.textContent = 'Latihan Olimpiade';
+  const T = tests(), n = T.length, avg = n ? T.reduce((a, r) => a + r.skor, 0) / n : 0, pend = pending().length, last = T[n - 1];
+  const nPack = Object.values(SUB).reduce((a, s) => a + s.packs.length, 0);
+  app.innerHTML = `<section class="hero"><h2>Halo, ${esc(SESS.user.nama.split(' ')[0])}!</h2><p>${n ? `Kamu sudah ${n} kali latihan dengan rata-rata skor ${num(avg)}.${last ? ` Terakhir: ${esc(last.paket)}, skor ${num(last.skor)}.` : ''}` : 'Belum ada latihan. Pilih satu paket, kerjakan, lalu pelajari pembahasannya.'}</p>
+  <svg viewBox="0 0 260 200" aria-hidden="true"><circle cx="150" cy="95" r="70" fill="#f4b400"/><circle cx="150" cy="95" r="52" fill="#ffd34d"/><path d="M150 60l10 22 24 3-18 16 5 24-21-12-21 12 5-24-18-16 24-3z" fill="#fff"/><path d="M118 155l-16 45 22-10 12 20 12-40zM182 155l16 45-22-10-12 20-12-40z" fill="#4fd1a5"/></svg></section>
+  <div class="menu">
+   <button class="mcard big" id="goL"><span class="ic">✎</span><b>Latihan Soal</b><small>${Object.keys(GRP).length} kelompok soal · ${nPack} paket</small><span class="go">Pilih kelompok →</span></button>
+   <button class="mcard big" id="goU"><span class="ic" style="background:#ff922b;color:#fff">↻</span><b>Soal Ulang</b><small>${pend ? `${pend} soal yang pernah salah menunggu diulang` : 'Belum ada soal yang perlu diulang'}</small><span class="go">${pend ? 'Ulangi sekarang atau nanti →' : 'Lihat →'}</span></button>
+   <button class="mcard big" id="goD"><span class="ic" style="background:#4dabf7;color:#fff">↗</span><b>Dashboard</b><small>Riwayat skor, grafik, dan paket yang perlu dikuatkan</small><span class="go">Lihat kemajuan →</span></button>
+   ${STANDALONE ? '' : `<button class="mcard big" id="goI"><span class="ic" style="background:#f4b400;color:#fff">⇩</span><b>Pasang di HP</b><small>Jadikan aplikasi dengan ikon di layar utama HP</small><span class="go">Cara pasang →</span></button>`}
+   ${SESS.user.peran === 'admin' ? `<button class="mcard big" id="goA"><span class="ic" style="background:#845ef7;color:#fff">☰</span><b>Rekap Admin</b><small>Nilai semua siswa, unduh CSV</small><span class="go">Buka rekap →</span></button>` : ''}
+  </div><p class="note">Bank soal disusun dari buku panduan kompetisi sebagai bahan latihan pribadi. Kunci jawaban sudah diperiksa ulang; jika ada yang dikoreksi, keterangannya tampil di pembahasan. Ini bukan aplikasi resmi penyelenggara kompetisi mana pun.</p>`;
+  document.getElementById('goL').onclick = latihan; document.getElementById('goU').onclick = ulang; document.getElementById('goD').onclick = () => dash();
+  const ga = document.getElementById('goA'); if (ga) ga.onclick = () => admin();
+  const gi = document.getElementById('goI'); if (gi) gi.onclick = pasang; scrollTo(0, 0);
+}
+
+/* ================= LATIHAN ================= */
+function latihan() {
+  stopT(); setNav('lat'); ttl.textContent = 'Latihan Soal';
+  app.innerHTML = `<p class="h2">Pilih kelompok soal</p><div class="menu">${Object.entries(GRP).map(([g, G]) => {
+    const ms = Object.entries(SUB).filter(([, s]) => s.grp === g), ps = ms.flatMap(([k, s]) => s.packs.map(p => k + '/' + p.id));
+    const dn = new Set(tests().filter(r => ps.includes(r.subj + '/' + r.pack)).map(r => r.subj + '/' + r.pack)).size, nq = ms.reduce((a, [, s]) => a + s.packs.reduce((b, p) => b + p.qs.length, 0), 0);
+    return `<button class="mcard" data-g="${g}" ${ps.length ? '' : 'disabled'}><span class="ic" style="background:${G.col};color:#fff">${G.ic}</span><b>${G.name}</b>${G.desc ? `<small>${esc(G.desc)}</small>` : ''}<small>${ms.length} mapel · ${ps.length} paket · ${nq} soal</small>${ps.length ? `<span class="pbar"><i style="width:${dn / ps.length * 100}%;background:${G.col}"></i></span><small>${dn}/${ps.length} paket sudah dikerjakan</small><span class="go">Pilih mapel →</span>` : '<span class="go" style="color:var(--mute)">Segera hadir</span>'}</button>`
+  }).join('')}</div>`;
+  app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => mapel(b.dataset.g)); scrollTo(0, 0);
+}
+function mapel(g) {
+  stopT(); setNav('lat'); const G = GRP[g]; ttl.textContent = G.name;
+  app.innerHTML = `<div class="bar"><span class="t" style="font-size:22px">${G.name}: pilih mapel</span><button class="btn sm" id="bk">← Kelompok</button></div><div class="menu">${Object.entries(SUB).filter(([, s]) => s.grp === g).map(([k, s]) => {
+    const dn = new Set(tests().filter(r => r.subj === k).map(r => r.pack)).size, nq = s.packs.reduce((a, p) => a + p.qs.length, 0);
+    return `<button class="mcard" data-k="${k}" ${s.packs.length ? '' : 'disabled'}><span class="ic" style="background:${s.col};color:#fff">${s.ic}</span><b>${s.name}</b><small>${s.packs.length ? `${s.kelas} · ${s.packs.length} paket · ${nq} soal` : s.kelas}</small>${s.packs.length ? `<span class="pbar"><i style="width:${dn / s.packs.length * 100}%;background:${s.col}"></i></span><small>${dn}/${s.packs.length} paket sudah dikerjakan</small><span class="go">Pilih paket →</span>` : '<span class="go" style="color:var(--mute)">Segera hadir</span>'}</button>`
+  }).join('')}</div>`;
+  document.getElementById('bk').onclick = latihan;
+  app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => packs(b.dataset.k)); scrollTo(0, 0);
+}
+function packs(k) {
+  stopT(); setNav('lat'); const s = SUB[k]; ttl.textContent = s.name;
+  app.innerHTML = `<div class="bar"><span class="t" style="font-size:22px">${s.name}: pilih paket</span><button class="btn sm" id="bk">← Mapel</button></div><p class="note" style="margin-top:0">Waktu mengerjakan tertera di setiap paket. Jika waktu habis, jawaban otomatis dikumpulkan. Soal yang salah langsung masuk ke menu <b>Soal Ulang</b>.</p>
+  <div class="menu">${s.packs.map((p, i) => {
+    const rs = tests().filter(r => r.subj === k && r.pack === p.id), last = rs[rs.length - 1], best = rs.length ? Math.max(...rs.map(r => r.skor)) : null;
+    const npg = p.qs.filter(q => q.t === 'pg').length, nis = p.qs.length - npg;
+    return `<button class="mcard" data-p="${p.id}"><span class="ic">${p.n.replace(/\D+/g, '')}</span><b>${p.n}</b><small>${p.qs.length} soal (${[npg && npg + ' PG', nis && nis + ' isian'].filter(Boolean).join(', ')}) · ${Math.round(durOf(p) / 60)} menit</small>${p.note ? `<small>${esc(p.note)}</small>` : ''}${last ? `<span class="last">Terakhir ${num(last.skor)} · terbaik ${num(best)} · ${rs.length}× dikerjakan</span>` : '<small>Belum dikerjakan</small>'}<span class="go">${last ? 'Kerjakan lagi' : 'Mulai kerjakan'} →</span></button>`
+  }).join('')}</div>`;
+  document.getElementById('bk').onclick = () => mapel(s.grp);
+  app.querySelectorAll('[data-p]').forEach(b => b.onclick = () => start(k, b.dataset.p)); scrollTo(0, 0);
+}
+
+/* ================= MENGERJAKAN ================= */
+let X = null, tEnd = 0, tick = null; // X = {mode:'test'|'ulang', subj, pack, list:[qi], ans:[], idx, dur}
+function stopT() { if (tick) clearInterval(tick); tick = null }
+function guard(fn) {
+  if (X && X.mode === 'test' && !X.done && X.ans.some((a, i) => answered(X.qs[i], a))) modal('Tinggalkan latihan?', 'Jawaban yang sudah diisi akan hilang dan tidak dinilai.', 'Keluar', () => { stopT(); X = null; fn() });
+  else { stopT(); if (X && !X.done) X = null; fn() }
+}
+function start(k, pid) {
+  const p = P(k, pid); X = { mode: 'test', subj: k, pack: pid, p, qs: p.qs, list: p.qs.map((_, i) => i), ans: p.qs.map(blank), idx: 0, dur: durOf(p), done: false };
+  ttl.textContent = SUB[k].short + ' · ' + p.n; tEnd = Date.now() + X.dur * 1000; stopT();
+  tick = setInterval(() => { const left = Math.round((tEnd - Date.now()) / 1000), el = document.getElementById('timer'); if (el) { el.textContent = '⏱ ' + fmt(left); el.classList.toggle('low', left <= 300) } if (left <= 0) { stopT(); document.getElementById('modal').classList.remove('show'); finish(true) } }, 1000);
+  render();
+}
+function qBody(q, i, a, review, label, study) {
+  let h = `<div class="qhead"><span class="no">${label || 'No. ' + (i + 1)}</span><span class="tag">${tname(q)}</span>${review && !study ? resTag(q, a) : ''}</div><div class="q">${q.q}</div>`;
+  if (q.t === 'pg') {
+    h += `<div class="opts">` + q.o.map((o, oi) => {
+      const on = a === oi, key = oi === q.a || (q.alt || []).includes(oi); let cls = 'opt' + (on ? ' on' : ''), mk = '';
+      if (review) { if (key) { cls += ' key'; mk = '<span class="mark" style="color:var(--ok)">✓ kunci</span>' } else if (on) { cls += ' bad'; mk = '<span class="mark" style="color:var(--no)">✗ jawabanmu</span>' } }
+      return `<button class="${cls}" data-o="${oi}" ${review ? 'disabled' : ''}><span class="k">${L[oi]}</span><span>${o}</span>${mk}</button>`
+    }).join('') + `</div>`;
+  } else {
+    if (study) h += `<div class="isi">` + q.parts.map(p => `<span class="keyline">${p.l ? p.l + ' ' : ''}Kunci: ${esc(p.a[0])}${p.u ? ' ' + p.u : ''}</span>`).join('') + `</div>`;
+    else h += `<div class="isi">` + q.parts.map((p, pi) => {
+      let cls = ''; if (review) cls = matchAns(a[pi], p.a.concat(q.also && q.parts.length === 1 ? q.also : [])) ? 'ok' : 'bad';
+      return `<label>${p.l ? `<span class="lb">${p.l}</span>` : ''}<input data-pi="${pi}" value="${esc(a[pi])}" ${review ? 'disabled' : ''} class="${cls}" placeholder="${review && !a[pi] ? '(kosong)' : 'Ketik jawaban'}" autocomplete="off" inputmode="text">${p.u ? `<span class="u">${p.u}</span>` : ''}</label>${review ? `<span class="keyline">Kunci: ${esc(p.a[0])}${p.u ? ' ' + p.u : ''}</span>` : ''}`
+    }).join('') + (q.hint && !review ? `<div class="hint">${q.hint}</div>` : '') + `</div>`;
+  }
+  if (review) h += `<div class="exp"><b class="h">Pembahasan</b>${q.exp}${q.kor ? `<div class="kor"><b>Catatan koreksi:</b> ${q.kor}</div>` : ''}</div>`;
+  return h;
+}
+function bindAnswer(onChange) {
+  app.querySelectorAll('.opt[data-o]').forEach(b => b.onclick = () => { X.ans[X.idx] = +b.dataset.o; onChange(true) });
+  app.querySelectorAll('.isi input[data-pi]').forEach(inp => inp.oninput = () => { X.ans[X.idx][+inp.dataset.pi] = inp.value; onChange(false) });
+}
+function render() {
+  const n = X.list.length, qi = X.list[X.idx], q = X.qs[qi], cnt = X.list.filter((j, i) => answered(X.qs[j], X.ans[i])).length;
+  app.innerHTML = `<div class="bar"><span class="t">Soal ${X.idx + 1} dari ${n}</span><span id="cnt">${cnt}/${n} terjawab</span><span class="timer${(tEnd - Date.now()) <= 300000 ? ' low' : ''}" id="timer">⏱ ${fmt(Math.round((tEnd - Date.now()) / 1000))}</span></div><div class="prog"><i id="pg" style="width:${cnt / n * 100}%"></i></div>
+  <article class="qcard">${qBody(q, qi, X.ans[X.idx], false)}</article>
+  <div class="nav"><button class="btn" id="prev" ${X.idx ? '' : 'disabled'}>← Sebelumnya</button>${X.idx < n - 1 ? `<button class="btn p" id="next">Berikutnya →</button>` : `<button class="btn y" id="fin">Kumpulkan & lihat skor</button>`}</div>
+  <div class="grid" id="lj">${X.list.map((j, i) => `<button data-g="${i}" class="${answered(X.qs[j], X.ans[i]) ? 'done' : ''}${i === X.idx ? ' cur' : ''}">${i + 1}</button>`).join('')}</div>
+  ${X.idx < n - 1 ? `<div class="nav" style="justify-content:flex-end"><button class="btn y" id="fin2">Kumpulkan & lihat skor</button></div>` : ''}`;
+  bindAnswer(full => { if (full) render(); else { const c = X.list.filter((j, i) => answered(X.qs[j], X.ans[i])).length; document.getElementById('cnt').textContent = c + '/' + n + ' terjawab'; document.getElementById('pg').style.width = c / n * 100 + '%'; const gb = app.querySelector(`[data-g="${X.idx}"]`); gb.classList.toggle('done', answered(q, X.ans[X.idx])) } });
+  app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { X.idx = +b.dataset.g; render(); scrollTo(0, 0) });
+  const pv = document.getElementById('prev'); if (pv) pv.onclick = () => { X.idx--; render(); scrollTo(0, 0) };
+  const nx = document.getElementById('next'); if (nx) nx.onclick = () => { X.idx++; render(); scrollTo(0, 0) };
+  app.querySelectorAll('#fin,#fin2').forEach(b => b.onclick = () => { const left = n - X.list.filter((j, i) => answered(X.qs[j], X.ans[i])).length; modal('Kumpulkan lembar jawaban?', left ? `Masih ada ${left} soal yang belum dijawab. Soal kosong dihitung salah dan masuk ke Soal Ulang.` : 'Semua soal sudah dijawab. Setelah dikumpulkan, jawaban tidak bisa diubah.', 'Kumpulkan', () => finish(false)) });
+}
+function finish(timeout) {
+  stopT(); X.done = true; const used = X.dur - Math.max(0, Math.round((tEnd - Date.now()) / 1000));
+  const g = X.list.map((qi, i) => grade(X.qs[qi], X.ans[i])), n = g.length, b = g.filter(v => v === 1).length, h = g.filter(v => v === .5).length;
+  const sc = Math.round(b / n * 1000) / 10;
+  const rec = { id: rid(), ts: Date.now(), subj: X.subj, mapel: mName(X.subj), pack: X.pack, paket: SUB[X.subj].short + ' ' + X.p.n, skor: sc, benar: b, sebagian: h, n, durasi: used, habis: !!timeout,
+    wrong: X.list.filter((qi, i) => g[i] < 1), right: X.list.filter((qi, i) => g[i] === 1) };
+  X.g = g; X.rec = rec;
+  saveResult(rec).then(ok => { const st = document.getElementById('saved'); if (st) st.textContent = ok ? '✓ Nilai tersimpan di akunmu.' : 'Nilai tersimpan sementara di perangkat ini dan akan dikirim ulang saat terhubung.'; updBadge() });
+  resultScreen(timeout);
+}
+function resultScreen(timeout) {
+  const g = X.g, rec = X.rec, n = rec.n, b = rec.benar, h = rec.sebagian, sc = rec.skor, nw = rec.wrong.length;
+  const C = 2 * Math.PI * 52, msg = sc >= 85 ? 'Hebat sekali!' : sc >= 70 ? 'Bagus, tinggal sedikit lagi.' : sc >= 50 ? 'Lumayan, ayo kuatkan yang masih salah.' : 'Tetap semangat, pelajari pembahasannya ya.';
+  ttl.textContent = 'Hasil ' + rec.paket;
+  app.innerHTML = `<section class="score"><svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#ffffff2a" stroke-width="12"/><circle cx="60" cy="60" r="52" fill="none" stroke="#f4b400" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C * sc / 100} ${C}" transform="rotate(-90 60 60)"/><text x="60" y="58" text-anchor="middle" fill="#fff" font-size="28" font-weight="700" font-family="Lexend">${num(sc)}</text><text x="60" y="80" text-anchor="middle" fill="#d9f2e8" font-size="12" font-family="Lexend">dari 100</text></svg>
+  <div><h2>${msg}</h2>${timeout ? '<p><b>Waktu habis</b>, jawaban dikumpulkan otomatis.</p>' : ''}<p>${esc(rec.paket)}: ${b} dari ${n} soal benar · waktu ${fmt(rec.durasi)}.</p><div class="stats"><span>✓ Benar ${b}</span>${h ? `<span>◐ Benar sebagian ${h}</span>` : ''}<span>✗ Salah/kosong ${n - b - h}</span></div><p class="saved" id="saved">Menyimpan nilai…</p></div></section>
+  <div class="grid">${X.list.map((qi, i) => `<button data-j="${i}" class="${g[i] === 1 ? 'r1' : g[i] ? 'rh' : 'r0'}" title="Nomor ${i + 1}">${i + 1}</button>`).join('')}</div>
+  ${nw ? `<p class="h2" style="margin-top:18px">Ada ${nw} soal yang belum benar. Mau diapakan?</p>
+  <div class="choice"><button id="cNow"><b>↻ Ulangi yang salah sekarang</b><small>Kerjakan lagi tanpa melihat kunci dulu.</small></button>
+  <button id="cLater"><b>⏰ Nanti saja</b><small>Soal yang salah sudah tersimpan di menu Soal Ulang. Kerjakan beberapa jam lagi atau besok.</small></button>
+  <button id="cSee"><b>📖 Lihat kunci & pembahasan</b><small>Pelajari langkah-langkahnya sekarang.</small></button></div>` : `<div class="empty"><b>Semua benar! 🎉</b><p>Kamu bisa melihat pembahasan untuk memastikan caramu sudah tepat.</p><button class="btn p" id="cSee">Lihat pembahasan</button></div>`}
+  <div class="nav" style="justify-content:flex-start"><button class="btn" id="again">Ulangi paket ini dari awal</button><button class="btn" id="back">Pilih paket lain</button><button class="btn" id="toD">Dashboard</button></div>
+  <div id="rv"></div>`;
+  const rvAll = (only) => { review(only) };
+  const cs = document.getElementById('cSee'); if (cs) cs.onclick = () => rvAll(nw ? 'wrong' : 'all');
+  const cn = document.getElementById('cNow'); if (cn) cn.onclick = () => startUlang(rec.wrong.map(qi => ({ subj: rec.subj, pack: rec.pack, qi })));
+  const cl = document.getElementById('cLater'); if (cl) cl.onclick = () => { cl.innerHTML = '<b>✓ Tersimpan di Soal Ulang</b><small>Buka menu Soal Ulang kapan saja. Disarankan beri jeda dulu, misalnya beberapa jam atau besok.</small>'; cl.disabled = true };
+  app.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { review('all'); setTimeout(() => { const el = document.getElementById('r' + b.dataset.j); if (el) el.scrollIntoView({ behavior: 'smooth' }) }, 30) });
+  document.getElementById('again').onclick = () => start(rec.subj, rec.pack);
+  document.getElementById('back').onclick = () => packs(rec.subj);
+  document.getElementById('toD').onclick = () => dash();
+  scrollTo(0, 0);
+}
+function review(filt) {
+  const rv = document.getElementById('rv'), g = X.g;
+  const draw = () => {
+    rv.innerHTML = `<div class="filter"><button data-f="all">Semua pembahasan</button><button data-f="wrong">Hanya yang belum benar</button></div>` +
+      (X.list.map((qi, i) => filt === 'wrong' && g[i] === 1 ? '' : `<article class="qcard" id="r${i}">${qBody(X.qs[qi], qi, X.ans[i], true)}</article>`).join('') || '<p>Semua soal benar.</p>');
+    rv.querySelectorAll('[data-f]').forEach(b => { b.classList.toggle('on', b.dataset.f === filt); b.onclick = () => { filt = b.dataset.f; draw() } });
+  };
+  draw(); rv.scrollIntoView({ behavior: 'smooth' });
+}
+
+/* ================= SOAL ULANG ================= */
+function ulang() {
+  stopT(); X = null; setNav('ulang'); ttl.textContent = 'Soal Ulang'; updBadge();
+  const bank = reviewBank(), pend = bank.filter(x => !x.done), done = bank.filter(x => x.done);
+  const groups = {}; pend.forEach(x => { const k = x.subj + '|' + x.pack; (groups[k] = groups[k] || []).push(x) });
+  const keys = Object.keys(groups).sort();
+  app.innerHTML = `<div class="dhead"><div><h2>Soal Ulang</h2><p class="mute">Soal yang pernah salah tersimpan di sini sampai kamu menjawabnya dengan benar. Beri jeda dulu (beberapa jam atau besok) supaya benar-benar paham, bukan sekadar ingat.</p></div></div>
+  <div class="tiles"><div><small>Menunggu diulang</small><b>${pend.length}</b></div><div><small>Sudah dikuasai</small><b>${done.length}</b></div><div><small>Siap diulang (jeda ≥ 3 jam)</small><b>${pend.filter(x => Date.now() - x.since >= 3 * 3600e3).length}</b></div></div>
+  ${pend.length ? `<div class="nav" style="justify-content:flex-start"><button class="btn p" id="allU">↻ Kerjakan semua soal ulang (${pend.length})</button><button class="btn" id="allS">📖 Pelajari semua kunci & pembahasan</button></div>` : `<div class="empty"><b>Tidak ada soal yang menunggu diulang.</b><p>${done.length ? 'Semua soal yang pernah salah sudah kamu kuasai. Mantap!' : 'Kerjakan satu paket latihan dulu. Soal yang salah akan otomatis masuk ke sini.'}</p><button class="btn p" id="goL2">Ke Latihan Soal</button></div>`}
+  ${keys.map(k => { const [s, p] = k.split('|'), it = groups[k], pk = P(s, p), oldest = Math.min(...it.map(x => x.since)), ready = Date.now() - oldest >= 3 * 3600e3;
+    return `<section class="rgroup"><h3>${SUB[s].short} · ${pk.n}</h3><small class="mute">${it.length} soal · salah ${ago(oldest)} <span class="pill ${ready ? 'ready' : 'wait'}">${ready ? 'siap diulang' : 'sebaiknya beri jeda dulu'}</span></small>
+    <div class="nos">${it.sort((a, b) => a.qi - b.qi).map(x => `<span title="${x.tries ? 'sudah dicoba ' + x.tries + '×' : 'belum dicoba ulang'}">No. ${x.qi + 1}${x.tries ? ' · ' + x.tries + '×' : ''}</span>`).join('')}</div>
+    <div class="fil"><button class="btn sm p" data-u="${k}">↻ Kerjakan ulang</button><button class="btn sm" data-s="${k}">📖 Pelajari kunci & pembahasan</button></div></section>` }).join('')}
+  ${done.length ? `<details class="panel"><summary><b>Sudah dikuasai (${done.length})</b></summary><p class="mute">${done.sort((a, b) => b.doneTs - a.doneTs).slice(0, 60).map(x => `${SUB[x.subj].short} ${P(x.subj, x.pack).n} No. ${x.qi + 1}`).join(' · ')}</p></details>` : ''}`;
+  const a = document.getElementById('allU'); if (a) a.onclick = () => startUlang(pend);
+  const s = document.getElementById('allS'); if (s) s.onclick = () => study(pend);
+  const g2 = document.getElementById('goL2'); if (g2) g2.onclick = latihan;
+  app.querySelectorAll('[data-u]').forEach(b => b.onclick = () => startUlang(groups[b.dataset.u]));
+  app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => study(groups[b.dataset.s]));
+  scrollTo(0, 0);
+}
+// mode ulang: satu soal per layar, periksa langsung, benar → dikuasai
+function startUlang(items) {
+  items = items.slice().sort((a, b) => (a.subj + a.pack).localeCompare(b.subj + b.pack) || a.qi - b.qi);
+  X = { mode: 'ulang', items, idx: 0, ans: items.map(it => blank(P(it.subj, it.pack).qs[it.qi])), checked: items.map(() => false), okc: 0, done: false };
+  ttl.textContent = 'Mengulang soal'; renderU();
+}
+function renderU() {
+  const it = X.items[X.idx], q = P(it.subj, it.pack).qs[it.qi], n = X.items.length, ck = X.checked[X.idx], a = X.ans[X.idx];
+  const label = `${SUB[it.subj].short} · ${P(it.subj, it.pack).n} No. ${it.qi + 1}`;
+  app.innerHTML = `<div class="bar"><span class="t">Ulang soal ${X.idx + 1} dari ${n}</span><span>${X.okc} benar</span><button class="btn sm" id="stopU">Selesai</button></div><div class="prog"><i style="width:${X.checked.filter(Boolean).length / n * 100}%"></i></div>
+  <article class="qcard">${ck ? qBody(q, it.qi, a, true, label) : qBody(q, it.qi, a, false, label)}</article>
+  ${ck ? `<p class="insight">${grade(q, a) === 1 ? '✓ Benar! Soal ini dipindah ke "Sudah dikuasai".' : 'Belum tepat. Soal ini tetap di Soal Ulang. Pelajari pembahasannya, lalu coba lagi lain waktu.'}</p>` : ''}
+  <div class="nav"><button class="btn" id="prevU" ${X.idx ? '' : 'disabled'}>← Sebelumnya</button>${ck ? (X.idx < n - 1 ? '<button class="btn p" id="nextU">Soal berikutnya →</button>' : '<button class="btn y" id="endU">Selesai mengulang</button>') : `<button class="btn p" id="chk" ${answered(q, a) ? '' : 'disabled'}>Periksa jawaban</button>`}</div>`;
+  if (!ck) bindAnswer(full => { if (full) renderU(); else document.getElementById('chk').disabled = !answered(q, X.ans[X.idx]) });
+  const ch = document.getElementById('chk'); if (ch) ch.onclick = () => { const ok = grade(q, X.ans[X.idx]) === 1; X.checked[X.idx] = true; if (ok) X.okc++; saveResult({ id: rid(), ts: Date.now(), kind: 'ulang', subj: it.subj, pack: it.pack, qi: it.qi, ok }).then(updBadge); renderU() };
+  const pv = document.getElementById('prevU'); if (pv) pv.onclick = () => { X.idx--; renderU(); scrollTo(0, 0) };
+  const nx = document.getElementById('nextU'); if (nx) nx.onclick = () => { X.idx++; renderU(); scrollTo(0, 0) };
+  const en = document.getElementById('endU'); if (en) en.onclick = ulang;
+  document.getElementById('stopU').onclick = ulang;
+}
+function study(items) {
+  stopT(); setNav('ulang'); ttl.textContent = 'Pelajari pembahasan';
+  items = items.slice().sort((a, b) => (a.subj + a.pack).localeCompare(b.subj + b.pack) || a.qi - b.qi);
+  app.innerHTML = `<div class="bar"><span class="t" style="font-size:20px">Kunci & pembahasan (${items.length} soal)</span><button class="btn sm" id="bk">← Soal Ulang</button></div><p class="note" style="margin-top:0">Melihat pembahasan tidak menghapus soal dari daftar. Soal baru dianggap dikuasai setelah kamu mengerjakannya ulang dan benar.</p>` +
+    items.map(it => { const q = P(it.subj, it.pack).qs[it.qi]; return `<article class="qcard">${qBody(q, it.qi, blank(q), true, `${SUB[it.subj].short} · ${P(it.subj, it.pack).n} No. ${it.qi + 1}`, true)}</article>` }).join('') +
+    `<div class="nav"><button class="btn p" id="go">↻ Sudah paham, kerjakan ulang sekarang</button></div>`;
+  document.getElementById('bk').onclick = ulang; document.getElementById('go').onclick = () => startUlang(items); scrollTo(0, 0);
+}
+
+/* ================= DASHBOARD ================= */
+function lineChart(labels, vals, cols) {
+  const W = 680, H = 280, l = 40, r = 14, t = 16, b = 46, n = labels.length, ink = getComputedStyle(document.body).color;
+  const Xp = i => l + (n <= 1 ? (W - l - r) / 2 : (W - l - r) * i / (n - 1)), Y = v => t + (H - t - b) * (1 - v / 100);
+  let g = `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Grafik skor" font-family="Lexend,system-ui">`;
+  for (let k = 0; k <= 4; k++) { const y = Y(k * 25); g += `<line x1="${l}" x2="${W - r}" y1="${y}" y2="${y}" stroke="${ink}" stroke-opacity=".15"/><text x="${l - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="${ink}" fill-opacity=".7">${k * 25}</text>` }
+  const step = Math.ceil(n / 10); labels.forEach((lb, i) => { if (!(i % step)) g += `<text x="${Xp(i)}" y="${H - b + 18}" text-anchor="middle" font-size="11" fill="${ink}" fill-opacity=".75">${esc(lb)}</text>` });
+  g += `<path d="${vals.map((v, i) => (i ? 'L' : 'M') + Xp(i) + ' ' + Y(v)).join('')}" fill="none" stroke="#0b6e4f" stroke-width="2.5"/>`;
+  vals.forEach((v, i) => g += `<circle cx="${Xp(i)}" cy="${Y(v)}" r="5" fill="${cols[i]}"><title>${esc(labels[i])}: ${num(v)}</title></circle>`);
+  return g + '</svg>';
+}
+function dash(dv) {
+  stopT(); X = null; const D = dv || { user: SESS.user, res: RES, back: null }; setNav(D.back ? 'adm' : 'dash'); ttl.textContent = D.back ? 'Detail Siswa' : 'Dashboard';
+  const T = tests(D.res), n = T.length, avg = n ? T.reduce((a, r) => a + r.skor, 0) / n : 0, best = n ? Math.max(...T.map(r => r.skor)) : 0, time = T.reduce((a, r) => a + (r.durasi || 0), 0);
+  const bank = reviewBank(D.res), pend = bank.filter(x => !x.done).length, mast = bank.filter(x => x.done).length;
+  const first = T.slice(0, 3), lastt = T.slice(-3), trend = n >= 4 ? lastt.reduce((a, r) => a + r.skor, 0) / 3 - first.reduce((a, r) => a + r.skor, 0) / 3 : null;
+  const perPack = {}; T.forEach(r => { const k = r.subj + '|' + r.pack; (perPack[k] = perPack[k] || []).push(r.skor) });
+  const weak = Object.entries(perPack).map(([k, v]) => [k, Math.max(...v)]).sort((a, b) => a[1] - b[1])[0];
+  const hh = t => { const h = Math.floor(t / 3600), m = Math.round(t % 3600 / 60); return h ? `${h} j ${m} m` : `${m} m` };
+  app.innerHTML = `<div class="dhead"><div><h2>Kemajuan ${esc(D.user.nama)}</h2><p class="mute">${esc([D.user.kelas && 'Kelas ' + D.user.kelas, D.user.sekolah].filter(Boolean).join(' · ')) || '@' + esc(D.user.username)}</p>${D.back ? '<button class="btn sm" id="bk" style="margin-top:8px">← Kembali ke rekap</button>' : ''}</div></div>
+  ${n ? '' : `<div class="empty"><b>Belum ada latihan yang tercatat.</b>${D.back ? '' : '<p>Kerjakan satu paket sampai selesai; skornya akan muncul di sini.</p><button class="btn p" id="goL2">Mulai latihan</button>'}</div>`}
+  <div class="tiles"><div><small>Latihan selesai</small><b>${n}</b></div><div><small>Rata-rata skor</small><b>${n ? num(avg) : '–'}</b></div><div><small>Skor terbaik</small><b>${n ? num(best) : '–'}</b></div><div><small>Waktu belajar</small><b>${hh(time)}</b></div><div><small>Soal ulang menunggu</small><b>${pend}</b></div><div><small>Soal sudah dikuasai</small><b>${mast}</b></div></div>
+  ${n ? `<p class="insight">${trend == null ? 'Kerjakan minimal 4 latihan untuk melihat tren skor.' : trend >= 0 ? `Rata-rata 3 latihan terakhir <b>naik ${num(trend)} poin</b> dibanding 3 latihan pertama.` : `Rata-rata 3 latihan terakhir <b>turun ${num(-trend)} poin</b> dibanding 3 latihan pertama. Coba pelajari ulang pembahasan.`}${weak && Object.keys(perPack).length > 1 ? ` Paket yang paling perlu dikuatkan: <b>${esc(SUB[weak[0].split('|')[0]].short + ' ' + P(...weak[0].split('|')).n)}</b> (skor terbaik ${num(weak[1])}).` : ''}${pend ? ` Ada <b>${pend} soal</b> di Soal Ulang.` : ''}</p>
+  <section class="panel"><div class="ph"><h3>Skor setiap latihan</h3></div>${lineChart(T.map((r, i) => n <= 10 ? dstr(r.ts) : 'Ke-' + (i + 1)), T.map(r => r.skor), T.map(r => (SUB[r.subj] || {}).col || '#888'))}</section>` : ''}
+  ${Object.entries(SUB).filter(([, s]) => s.packs.length).map(([k, s]) => `<section class="panel"><div class="ph"><h3>${mName(k)}</h3><small class="mute">skor terbaik per paket</small></div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(92px,1fr))">${s.packs.map(p => { const v = perPack[k + '|' + p.id]; const b2 = v ? Math.max(...v) : null; return `<div style="border:1.5px solid ${b2 == null ? 'var(--line)' : b2 >= 70 ? 'var(--ok)' : b2 >= 50 ? 'var(--half)' : 'var(--no)'};border-radius:12px;padding:8px;text-align:center"><small class="mute">${p.n}</small><br><b>${b2 == null ? '–' : num(b2)}</b></div>` }).join('')}</div></section>`).join('')}
+  <section class="panel"><div class="ph"><h3>Riwayat latihan</h3>${n ? '<button class="btn sm" id="csv">Unduh CSV</button>' : ''}</div><div class="tw"><table class="hist"><thead><tr><th>Waktu</th><th>Paket</th><th>Skor</th><th>Benar</th><th>Durasi</th></tr></thead><tbody>${T.slice().reverse().map(r => `<tr><td>${dfull(r.ts)}</td><td>${esc(r.paket)}</td><td><b>${num(r.skor)}</b>${r.habis ? ' ⏱' : ''}</td><td>${r.benar}/${r.n}</td><td>${fmt(r.durasi || 0)}</td></tr>`).join('') || '<tr><td colspan="5" class="mute">Belum ada data</td></tr>'}</tbody></table></div></section>`;
+  const bk = document.getElementById('bk'); if (bk) bk.onclick = () => admin(true);
+  const gl = document.getElementById('goL2'); if (gl) gl.onclick = latihan;
+  const cv = document.getElementById('csv'); if (cv) cv.onclick = () => csv([['Waktu', 'Mapel', 'Paket', 'Skor', 'Benar', 'Jumlah soal', 'Durasi (detik)']].concat(T.map(r => [dfull(r.ts), r.mapel, r.paket, r.skor, r.benar, r.n, r.durasi])), 'riwayat-' + D.user.username + '.csv');
+  scrollTo(0, 0);
+}
+function csv(rows, name) { const s = '﻿' + rows.map(r => r.map(c => '"' + String(c ?? '').replace(/"/g, '""') + '"').join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/csv' })); a.download = name; a.click() }
+
+/* ================= REKAP ADMIN ================= */
+let ADM = null;
+async function admin(keep) {
+  stopT(); X = null; setNav('adm'); ttl.textContent = 'Rekap Admin';
+  if (!keep || !ADM) { app.innerHTML = '<p class="note" style="text-align:center;padding:40px 0">Memuat data semua siswa…</p>'; try { const x = await call('adminData', { token: SESS.token }); if (!x.ok) { app.innerHTML = `<div class="empty"><b>${esc(x.msg || 'Gagal memuat.')}</b></div>`; return } ADM = x } catch (e) { app.innerHTML = '<div class="empty"><b>Tidak bisa terhubung ke server.</b></div>'; return } }
+  const rows = ADM.users.filter(u => u.peran !== 'admin').map(u => { const rs = ADM.results.filter(r => r.username === u.username), T = tests(rs); return { u, rs, n: T.length, avg: T.length ? T.reduce((a, r) => a + r.skor, 0) / T.length : null, pend: pending(rs).length, last: T.length ? T[T.length - 1].ts : 0 } });
+  app.innerHTML = `<div class="dhead"><div><h2>Rekap semua siswa</h2><p class="mute">${rows.length} siswa terdaftar</p></div><div class="fil"><button class="btn sm" id="rf">Muat ulang</button><button class="btn sm" id="cv">Unduh CSV</button></div></div>
+  <section class="panel"><div class="tw"><table class="hist"><thead><tr><th>Nama</th><th>Kelas</th><th>Sekolah</th><th>Latihan</th><th>Rata-rata</th><th>Soal ulang</th><th>Terakhir</th></tr></thead><tbody>${rows.sort((a, b) => b.last - a.last).map((r, i) => `<tr><td><button class="lnk" data-i="${i}">${esc(r.u.nama)}</button></td><td>${esc(r.u.kelas)}</td><td>${esc(r.u.sekolah)}</td><td>${r.n}</td><td>${r.avg == null ? '–' : num(r.avg)}</td><td>${r.pend}</td><td>${r.last ? dfull(r.last) : '–'}</td></tr>`).join('') || '<tr><td colspan="7" class="mute">Belum ada siswa</td></tr>'}</tbody></table></div></section>`;
+  app.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const r = rows[+b.dataset.i]; dash({ user: r.u, res: r.rs.sort((a, b) => a.ts - b.ts), back: 1 }) });
+  document.getElementById('rf').onclick = () => admin(false);
+  document.getElementById('cv').onclick = () => csv([['Nama', 'Username', 'Kelas', 'Sekolah', 'Waktu', 'Paket', 'Skor', 'Benar', 'Jumlah soal']].concat(ADM.results.filter(r => !r.kind).map(r => { const u = ADM.users.find(x => x.username === r.username) || {}; return [u.nama, r.username, u.kelas, u.sekolah, dfull(r.ts), r.paket, r.skor, r.benar, r.n] })), 'rekap-omnas.csv');
+  scrollTo(0, 0);
+}
+boot();
+</script>
+</body>
+</html>
