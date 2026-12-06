@@ -151,18 +151,22 @@ table.tb.mini{font-size:13px}table.tb.mini th,table.tb.mini td{padding:3px 7px}
 .ku .act{display:flex;gap:6px;flex-wrap:wrap}.ku .msg{grid-column:1/-1;font-size:13px;margin:0}.ku .rp{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.ku .rp input{flex:1 1 180px;width:auto}
 .ku.sup{border-color:#845ef7;background:#f6f2ff}.rl{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 9px;margin-left:6px}.rl.superadmin{background:#845ef7;color:#fff}.rl.admin{background:#e7f5ff;color:#1c7ed6}.rl.siswa{background:#ebfbee;color:#2b8a3e}
 .klink{font-size:13px;color:var(--mute);word-break:break-all}
+.kwait{background:#fff9db;border:1.5px solid #f4b400;border-radius:16px;padding:12px 14px;margin:12px 0}.kwh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.kwh h3{margin:0;font-size:17px}
+.kw{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}.kw small{display:block;color:var(--mute)}.kw .act{display:flex;gap:6px}.kw .msg{flex-basis:100%;margin:0;font-size:13px}
+.ku.off{opacity:.75;background:#f8f9fa}.rl.off{background:#ffe3e3;color:#c92a2a}
 @media(max-width:760px){.ku.sup .mute{grid-column:1/-1!important}.ku{grid-template-columns:1fr 1fr}.ku .nm{grid-column:1/-1}.ku .act{grid-column:1/-1}.kstat{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:640px){.score{grid-template-columns:1fr;justify-items:start}.ring{width:110px;height:110px}.hero svg{opacity:.2}}
 @media(max-width:760px){.auth{grid-template-columns:1fr}.top nav{width:100%}.top nav #who{display:none}}
-#printArea{display:none}.dlg{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}.dlg::before{content:'Unduh:';font-size:13px;color:var(--mute)}
+.foot{text-align:center;font-size:13px;color:var(--mute);padding:18px 16px 26px;border-top:1px solid var(--line);margin-top:28px}#printArea{display:none}.dlg{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}.dlg::before{content:'Unduh:';font-size:13px;color:var(--mute)}
 @media print{body.printing>*:not(#printArea){display:none!important}body.printing #printArea{display:block;font-family:Arial,sans-serif;color:#000;font-size:11px}#printArea h1{font-size:18px;margin:0 0 2px}#printArea h2{font-size:14px;margin:14px 0 6px}#printArea .ps,#printArea .pf{color:#555;margin:0 0 8px}#printArea table{width:100%;border-collapse:collapse}#printArea th{background:#0b6e4f!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}#printArea th,#printArea td{border:1px solid #999;padding:3px 5px;text-align:left}#printArea tr{break-inside:avoid}@page{margin:12mm}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header class="top"><div class="in"><h1 id="ttl">Latihan Olimpiade</h1>
-<nav id="nav" hidden><button data-v="home">Beranda</button><button data-v="lat">Latihan</button><button data-v="ulang">Soal Ulang<span class="badge" id="nUlang" hidden></span></button><button data-v="dash">Dashboard</button><button data-v="adm" id="navAdm" hidden>Rekap</button><button data-v="kel" id="navKel" hidden>Kelola Akun</button><span id="who"></span><button id="out">Keluar</button></nav></div></header>
+<nav id="nav" hidden><button data-v="home">Beranda</button><button data-v="lat">Latihan</button><button data-v="ulang">Soal Ulang<span class="badge" id="nUlang" hidden></span></button><button data-v="dash">Dashboard</button><button data-v="adm" id="navAdm" hidden>Rekap</button><button data-v="kel" id="navKel" hidden>Kelola Akun<span class="badge" id="nKel" hidden></span></button><span id="who"></span><button id="out">Keluar</button></nav></div></header>
 <main id="app"></main>
+<footer class="foot">© 2026 <b>harana_project</b> · Hak cipta dilindungi.</footer>
 <div class="modal" id="modal"><div class="box"><h3 id="mT"></h3><p id="mP"></p><div class="nav"><button class="btn" id="mNo">Kembali</button><button class="btn p" id="mYes">Ya</button></div></div></div>
 
 <script src="config.js"></script>
@@ -239,7 +243,8 @@ function resTag(q, a) { const g = grade(q, a); return g === 1 ? '<span class="re
 /* ================= PENYIMPANAN (lokal / Google Apps Script) ================= */
 const roleOf = (u, p) => u === 'admin' ? 'superadmin' : (p === 'admin' ? 'admin' : 'siswa');
 const normSek = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const lsUser = (u, x) => ({ username: u, nama: x.nama, kelas: x.kelas, sekolah: x.sekolah, peran: roleOf(u, x.peran) });
+const stOf = (u, st) => u === 'admin' ? 'aktif' : (st === 'menunggu' || st === 'nonaktif' ? st : 'aktif');
+const lsUser = (u, x) => ({ username: u, nama: x.nama, kelas: x.kelas, sekolah: x.sekolah, peran: roleOf(u, x.peran), status: stOf(u, x.status) });
 const lsSuper = d => { const u = (LS.get('om-sessions') || {})[d.token]; return u === 'admin' ? u : null };
 const Local = {
   async register(d) {
@@ -247,7 +252,7 @@ const Local = {
     if (!okUser(u)) return { ok: false, msg: 'Nama pengguna 3–30 karakter: huruf kecil, angka, titik, atau garis bawah.' };
     if (users[u]) return { ok: false, msg: 'Nama pengguna sudah dipakai.' };
     if (u !== 'admin' && !String(d.sekolah || '').trim()) return { ok: false, msg: 'Nama sekolah wajib diisi.' };
-    const salt = rid(); users[u] = { nama: d.nama, kelas: d.kelas || '', sekolah: d.sekolah || '', salt, hash: await sha(salt + d.password), dibuat: Date.now(), peran: u === 'admin' ? 'superadmin' : 'siswa' };
+    const salt = rid(); users[u] = { nama: d.nama, kelas: d.kelas || '', sekolah: d.sekolah || '', salt, hash: await sha(salt + d.password), dibuat: Date.now(), peran: u === 'admin' ? 'superadmin' : 'siswa', status: u === 'admin' ? 'aktif' : 'menunggu' };
     LS.set('om-users', users); return Local.login(d);
   },
   async login(d) {
@@ -258,12 +263,12 @@ const Local = {
   },
   async me(d) { const u = (LS.get('om-sessions') || {})[d.token], x = u && (LS.get('om-users') || {})[u]; return x ? { ok: true, user: lsUser(u, x) } : { ok: false } },
   async logout(d) { const s = LS.get('om-sessions') || {}; delete s[d.token]; LS.set('om-sessions', s); return { ok: true } },
-  async saveResult(d) { const u = (LS.get('om-sessions') || {})[d.token]; if (!u) return { ok: false, msg: 'Sesi habis' }; const k = 'om-res-' + u, a = LS.get(k) || []; a.push(d.result); LS.set(k, a); return { ok: true } },
+  async saveResult(d) { const u = (LS.get('om-sessions') || {})[d.token]; if (!u) return { ok: false, msg: 'Sesi habis' }; const me0 = (LS.get('om-users') || {})[u]; if (me0 && stOf(u, me0.status) !== 'aktif') return { ok: false, msg: 'Akun belum aktif.' }; const k = 'om-res-' + u, a = LS.get(k) || []; a.push(d.result); LS.set(k, a); return { ok: true } },
   async results(d) { const u = (LS.get('om-sessions') || {})[d.token]; if (!u) return { ok: false }; return { ok: true, results: LS.get('om-res-' + u) || [] } },
   async adminData(d) {
     const u = (LS.get('om-sessions') || {})[d.token], users = LS.get('om-users') || {}, me = u && users[u] && lsUser(u, users[u]);
     if (!me || (me.peran !== 'admin' && me.peran !== 'superadmin')) return { ok: false, msg: 'Akun ini bukan admin.' };
-    let list = Object.entries(users).map(([k, x]) => lsUser(k, x)).filter(x => x.peran === 'siswa');
+    let list = Object.entries(users).map(([k, x]) => lsUser(k, x)).filter(x => x.peran === 'siswa' && x.status !== 'menunggu');
     if (me.peran === 'admin') { const ks = normSek(me.sekolah); if (!ks) return { ok: false, msg: 'Akun admin sekolah ini belum punya nama sekolah. Minta superadmin mengisinya di Kelola Akun.' }; list = list.filter(x => normSek(x.sekolah) === ks) }
     return { ok: true, scope: me.peran === 'admin' ? 'sekolah' : 'semua', sekolah: me.sekolah, users: list, results: list.flatMap(x => (LS.get('om-res-' + x.username) || []).map(r => Object.assign({ username: x.username }, r))) };
   },
@@ -275,6 +280,14 @@ const Local = {
     if (d.sekolah !== undefined) x.sekolah = String(d.sekolah).slice(0, 60); if (d.kelas !== undefined) x.kelas = String(d.kelas).slice(0, 10);
     if (d.peran === 'admin' && !normSek(x.sekolah)) return { ok: false, msg: 'Isi nama sekolah dulu sebelum menjadikannya admin sekolah.' };
     x.peran = d.peran === 'admin' ? 'admin' : 'siswa'; LS.set('om-users', users); return { ok: true, user: lsUser(d.target, x) };
+  },
+  async setStatus(d) {
+    if (!lsSuper(d)) return { ok: false, msg: 'Halaman ini khusus superadmin.' };
+    const users = LS.get('om-users') || {}, list = (d.targets || [d.target]).filter(t => t && t !== 'admin' && users[t]);
+    if (!list.length) return { ok: false, msg: 'Tidak ada akun yang dipilih.' };
+    const ss = LS.get('om-sessions') || {}, drop = t => Object.keys(ss).forEach(k => { if (ss[k] === t) delete ss[k] });
+    list.forEach(t => { if (d.status === 'tolak') { if (stOf(t, users[t].status) === 'menunggu') { delete users[t]; drop(t) } } else { users[t].status = d.status === 'nonaktif' ? 'nonaktif' : 'aktif'; if (d.status === 'nonaktif') drop(t) } });
+    LS.set('om-users', users); LS.set('om-sessions', ss); return { ok: true };
   },
   async resetPass(d) {
     if (!lsSuper(d)) return { ok: false, msg: 'Halaman ini khusus superadmin.' };
@@ -338,7 +351,15 @@ function authScreen(mode, msg) {
   };
   scrollTo(0, 0);
 }
-async function enter() { app.innerHTML = '<p class="note" style="text-align:center;padding:40px 0">Memuat data akun…</p>'; await flushPending(); await loadResults(); nav.hidden = false; who.textContent = SESS.user.nama; const pr = SESS.user.peran, na = document.getElementById('navAdm'); na.hidden = pr !== 'admin' && pr !== 'superadmin'; na.textContent = pr === 'admin' ? 'Rekap Sekolah' : 'Rekap Siswa'; document.getElementById('navKel').hidden = pr !== 'superadmin'; updBadge(); if (location.hash === '#kelola' && pr === 'superadmin') kelola(); else home() }
+async function enter() { if (SESS.user.status && SESS.user.status !== 'aktif') { waitScreen(); return } app.innerHTML = '<p class="note" style="text-align:center;padding:40px 0">Memuat data akun…</p>'; await flushPending(); await loadResults(); nav.hidden = false; who.textContent = SESS.user.nama; const pr = SESS.user.peran, na = document.getElementById('navAdm'); na.hidden = pr !== 'admin' && pr !== 'superadmin'; na.textContent = pr === 'admin' ? 'Rekap Sekolah' : 'Rekap Siswa'; document.getElementById('navKel').hidden = pr !== 'superadmin'; updBadge(); if (pr === 'superadmin') kelBadge(); if (location.hash === '#kelola' && pr === 'superadmin') kelola(); else home() }
+function waitScreen() {
+  stopT(); nav.hidden = true; ttl.textContent = 'Latihan Olimpiade'; const non = SESS.user.status === 'nonaktif';
+  app.innerHTML = `<section class="auth"><div class="aside"><h2>${non ? 'Akun dinonaktifkan' : 'Menunggu persetujuan'}</h2><p>${non ? 'Akun ini sedang dinonaktifkan oleh pengelola, sehingga soal latihan tidak bisa dibuka. Riwayat nilaimu tetap tersimpan.' : 'Akunmu sudah terdaftar dan sedang menunggu persetujuan pengelola. Setelah disetujui, semua paket soal akan terbuka.'}</p></div>
+  <div class="aform"><p><b>${esc(SESS.user.nama)}</b><br><span class="mute">@${esc(SESS.user.username)}${SESS.user.sekolah ? ' · ' + esc(SESS.user.sekolah) : ''}</span></p><p class="mute">${non ? 'Hubungi pengelola bila akun ini perlu diaktifkan kembali.' : 'Silakan buka lagi nanti, atau tekan tombol di bawah untuk memeriksa apakah akunmu sudah disetujui.'}</p><p class="err" id="werr"></p><button class="btn p" id="wcek">Periksa lagi</button> <button class="btn" id="wout" style="margin-top:8px">Keluar</button></div></section>`;
+  document.getElementById('wcek').onclick = async () => { const e = document.getElementById('werr'); e.textContent = 'Memeriksa…'; try { const x = await call('me', { token: SESS.token }); if (!x.ok) { LS.del('om-sess'); authScreen('in', 'Sesi berakhir, silakan masuk lagi.'); return } SESS.user = x.user; LS.set('om-sess', SESS); if (x.user.status === 'aktif') await enter(); else e.textContent = non ? 'Akun masih nonaktif.' : 'Belum disetujui. Coba lagi nanti.' } catch (er) { e.textContent = 'Tidak bisa terhubung ke server.' } };
+  document.getElementById('wout').onclick = async () => { try { await call('logout', { token: SESS.token }) } catch (e) { } LS.del('om-sess'); SESS = null; RES = []; authScreen('in') };
+}
+async function kelBadge(list) { try { const L0 = list || (await call('listUsers', { token: SESS.token })).users || []; const n = L0.filter(u => u.status === 'menunggu').length, b = document.getElementById('nKel'); b.hidden = !n; b.textContent = n } catch (e) { } }
 addEventListener('hashchange', () => { if (location.hash !== '#kelola') return; if (!SESS) authScreen('in'); else if (SESS.user.peran === 'superadmin') guard(() => kelola()) });
 async function boot() {
   const s = LS.get('om-sess'); if (!s) { authScreen('in'); return }
@@ -375,7 +396,7 @@ function home() {
    <button class="mcard big" id="goU"><span class="ic" style="background:#ff922b;color:#fff">↻</span><b>Soal Ulang</b><small>${pend ? `${pend} soal yang pernah salah menunggu diulang` : 'Belum ada soal yang perlu diulang'}</small><span class="go">${pend ? 'Ulangi sekarang atau nanti →' : 'Lihat →'}</span></button>
    <button class="mcard big" id="goD"><span class="ic" style="background:#4dabf7;color:#fff">↗</span><b>Dashboard</b><small>Riwayat skor, grafik, dan paket yang perlu dikuatkan</small><span class="go">Lihat kemajuan →</span></button>
    ${STANDALONE ? '' : `<button class="mcard big" id="goI"><span class="ic" style="background:#f4b400;color:#fff">⇩</span><b>Pasang di HP</b><small>Jadikan aplikasi dengan ikon di layar utama HP</small><span class="go">Cara pasang →</span></button>`}
-   ${SESS.user.peran === 'admin' ? `<button class="mcard big" id="goA"><span class="ic" style="background:#845ef7;color:#fff">☰</span><b>Rekap Sekolah</b><small>Nilai semua siswa ${esc(SESS.user.sekolah)}, unduh CSV</small><span class="go">Buka rekap →</span></button>` : ''}
+   ${SESS.user.peran === 'admin' ? `<button class="mcard big" id="goA"><span class="ic" style="background:#845ef7;color:#fff">☰</span><b>Rekap Sekolah</b><small>Nilai semua siswa ${esc(SESS.user.sekolah)}, unduh Excel / PDF</small><span class="go">Buka rekap →</span></button>` : ''}
    ${SESS.user.peran === 'superadmin' ? `<button class="mcard big" id="goA"><span class="ic" style="background:#845ef7;color:#fff">☰</span><b>Rekap Siswa</b><small>Nilai siswa semua sekolah, saring per sekolah</small><span class="go">Buka rekap →</span></button><button class="mcard big" id="goK"><span class="ic" style="background:#212529;color:#fff">⚙</span><b>Kelola Akun</b><small>Atur peran siswa / admin sekolah dan reset kata sandi</small><span class="go">Kelola →</span></button>` : ''}
   </div><p class="note">Bank soal disusun dari buku panduan kompetisi sebagai bahan latihan pribadi. Kunci jawaban sudah diperiksa ulang; jika ada yang dikoreksi, keterangannya tampil di pembahasan. Ini bukan aplikasi resmi penyelenggara kompetisi mana pun.</p>`;
   document.getElementById('goL').onclick = latihan; document.getElementById('goU').onclick = ulang; document.getElementById('goD').onclick = () => dash();
@@ -662,29 +683,31 @@ async function admin(keep) {
 /* ================= KELOLA AKUN (superadmin) ================= */
 let KEL = null, KF = { q: '', p: '', s: '' };
 const RLN = { superadmin: 'Superadmin', admin: 'Admin sekolah', siswa: 'Siswa' };
+async function kStatus(targets, status, msgEl) { if (msgEl) { msgEl.textContent = 'Menyimpan…'; msgEl.style.color = '' } try { const x = await call('setStatus', { token: SESS.token, targets, status }); if (!x.ok) { if (msgEl) { msgEl.textContent = x.msg || 'Gagal.'; msgEl.style.color = 'var(--no)' } return } if (status === 'tolak') KEL = KEL.filter(u => !targets.includes(u.username)); else KEL.forEach(u => { if (targets.includes(u.username)) u.status = status === 'nonaktif' ? 'nonaktif' : 'aktif' }); ADM = null; kelBadge(KEL); kelola(true) } catch (e) { if (msgEl) { msgEl.textContent = 'Tidak bisa terhubung ke server.'; msgEl.style.color = 'var(--no)' } } }
 async function kelola(keep) {
   stopT(); X = null; setNav('kel'); ttl.textContent = 'Kelola Akun';
   if (SESS.user.peran !== 'superadmin') { app.innerHTML = '<div class="empty"><b>Halaman ini khusus superadmin.</b></div>'; return }
   if (!keep || !KEL) { app.innerHTML = '<p class="note" style="text-align:center;padding:40px 0">Memuat daftar akun…</p>'; try { const x = await call('listUsers', { token: SESS.token }); if (!x.ok) { app.innerHTML = `<div class="empty"><b>${esc(x.msg || 'Gagal memuat.')}</b></div>`; return } KEL = x.users } catch (e) { app.innerHTML = '<div class="empty"><b>Tidak bisa terhubung ke server.</b></div>'; return } }
   const schools = {}; KEL.forEach(u => { const k = normSek(u.sekolah); if (k && !schools[k]) schools[k] = u.sekolah });
-  const cnt = p => KEL.filter(u => u.peran === p).length;
+  kelBadge(KEL); const cnt = p => KEL.filter(u => u.peran === p && u.status !== 'menunggu').length, WAIT = KEL.filter(u => u.status === 'menunggu').sort((a, b) => (a.dibuat || 0) - (b.dibuat || 0));
   const link = location.origin + location.pathname + '#kelola';
-  app.innerHTML = `<div class="dhead"><div><h2>Kelola akun</h2><p class="mute">Ubah peran akun menjadi siswa atau admin sekolah, rapikan nama sekolah, dan reset kata sandi.</p>${/^https?:/.test(location.protocol) ? `<p class="klink">Tautan halaman ini: <b>${esc(link)}</b></p>` : ''}</div><div class="fil"><button class="btn sm" id="krf">Muat ulang</button></div></div>
-  <div class="kstat"><div><b>${KEL.length}</b><small>Semua akun</small></div><div><b>${cnt('siswa')}</b><small>Siswa</small></div><div><b>${cnt('admin')}</b><small>Admin sekolah</small></div><div><b>${Object.keys(schools).length}</b><small>Sekolah</small></div></div>
-  <div class="kbar"><input id="kq" placeholder="Cari nama atau username…" value="${esc(KF.q)}"><select id="kp"><option value="">Semua peran</option><option value="siswa"${KF.p === 'siswa' ? ' selected' : ''}>Siswa</option><option value="admin"${KF.p === 'admin' ? ' selected' : ''}>Admin sekolah</option></select><select id="ks"><option value="">Semua sekolah</option>${Object.entries(schools).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => `<option value="${esc(k)}"${k === KF.s ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
+  app.innerHTML = `<div class="dhead"><div><h2>Kelola akun</h2><p class="mute">Setujui pendaftaran baru, ubah peran akun (siswa / admin sekolah), rapikan nama sekolah, nonaktifkan akun, dan reset kata sandi.</p>${/^https?:/.test(location.protocol) ? `<p class="klink">Tautan halaman ini: <b>${esc(link)}</b></p>` : ''}</div><div class="fil"><button class="btn sm" id="krf">Muat ulang</button></div></div>
+  ${WAIT.length ? `<section class="kwait"><div class="kwh"><h3>Menunggu persetujuan <span class="badge" style="position:static">${WAIT.length}</span></h3>${WAIT.length > 1 ? '<button class="btn sm p" id="kall">Setujui semua</button>' : ''}</div>${WAIT.map(u => `<div class="kw" data-w="${esc(u.username)}"><div><b>${esc(u.nama)}</b><small>@${esc(u.username)}${u.kelas ? ' · Kelas ' + esc(u.kelas) : ''} · ${esc(u.sekolah || '–')}${u.dibuat ? ' · daftar ' + ago(u.dibuat) : ''}</small></div><div class="act"><button class="btn sm p bok2">Setujui</button><button class="btn sm btl">Tolak</button></div><p class="msg"></p></div>`).join('')}</section>` : ''}
+  <div class="kstat"><div><b>${KEL.length - WAIT.length}</b><small>Akun aktif & nonaktif</small></div><div><b>${cnt('siswa')}</b><small>Siswa</small></div><div><b>${cnt('admin')}</b><small>Admin sekolah</small></div><div><b>${Object.keys(schools).length}</b><small>Sekolah</small></div></div>
+  <div class="kbar"><input id="kq" placeholder="Cari nama atau username…" value="${esc(KF.q)}"><select id="kp"><option value="">Semua peran</option><option value="siswa"${KF.p === 'siswa' ? ' selected' : ''}>Siswa</option><option value="admin"${KF.p === 'admin' ? ' selected' : ''}>Admin sekolah</option><option value="nonaktif"${KF.p === 'nonaktif' ? ' selected' : ''}>Nonaktif</option></select><select id="ks"><option value="">Semua sekolah</option>${Object.entries(schools).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => `<option value="${esc(k)}"${k === KF.s ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
   <datalist id="dls">${Object.values(schools).map(v => `<option value="${esc(v)}">`).join('')}</datalist>
   <div id="klist"></div>
   <p class="note">Admin sekolah hanya melihat siswa yang nama sekolahnya sama dengan sekolah di akunnya (huruf besar/kecil dan tanda baca diabaikan). Kalau ada siswa menulis nama sekolah berbeda, samakan di kolom Sekolah lalu tekan Simpan.</p>`;
   const draw = () => {
     const q = KF.q.toLowerCase().trim();
-    const L2 = KEL.filter(u => (!q || (u.nama + ' ' + u.username).toLowerCase().includes(q)) && (!KF.p || u.peran === KF.p) && (!KF.s || normSek(u.sekolah) === KF.s))
+    const L2 = KEL.filter(u => u.status !== 'menunggu' && (!q || (u.nama + ' ' + u.username).toLowerCase().includes(q)) && (!KF.p || (KF.p === 'nonaktif' ? u.status === 'nonaktif' : u.peran === KF.p)) && (!KF.s || normSek(u.sekolah) === KF.s))
       .sort((a, b) => (a.peran === 'superadmin' ? -1 : b.peran === 'superadmin' ? 1 : 0) || (b.dibuat || 0) - (a.dibuat || 0));
     document.getElementById('klist').innerHTML = L2.map(u => u.peran === 'superadmin'
       ? `<div class="ku sup"><div class="nm"><b>${esc(u.nama)}<span class="rl superadmin">Superadmin</span></b><small>@${esc(u.username)} · akun pengelola</small></div><div class="mute" style="grid-column:2/-1;font-size:14px">Akun superadmin tetap (tidak bisa diubah dari sini).</div></div>`
-      : `<div class="ku" data-u="${esc(u.username)}"><div class="nm"><b>${esc(u.nama)}<span class="rl ${u.peran}">${RLN[u.peran]}</span></b><small>@${esc(u.username)}${u.kelas ? ' · Kelas ' + esc(u.kelas) : ''}${u.dibuat ? ' · daftar ' + dstr(u.dibuat) : ''}</small></div>
+      : `<div class="ku${u.status === 'nonaktif' ? ' off' : ''}" data-u="${esc(u.username)}"><div class="nm"><b>${esc(u.nama)}<span class="rl ${u.peran}">${RLN[u.peran]}</span>${u.status === 'nonaktif' ? '<span class="rl off">Nonaktif</span>' : ''}</b><small>@${esc(u.username)}${u.kelas ? ' · Kelas ' + esc(u.kelas) : ''}${u.dibuat ? ' · daftar ' + dstr(u.dibuat) : ''}</small></div>
         <label class="mini">Sekolah<input class="fsek" list="dls" maxlength="60" value="${esc(u.sekolah)}"></label>
         <label class="mini">Peran<select class="fper"><option value="siswa"${u.peran === 'siswa' ? ' selected' : ''}>Siswa</option><option value="admin"${u.peran === 'admin' ? ' selected' : ''}>Admin sekolah</option></select></label>
-        <div class="act"><button class="btn sm p bsv">Simpan</button><button class="btn sm brp">Reset sandi</button></div><p class="msg"></p></div>`).join('') || '<div class="empty"><b>Tidak ada akun yang cocok.</b></div>';
+        <div class="act"><button class="btn sm p bsv">Simpan</button><button class="btn sm brp">Reset sandi</button><button class="btn sm bst">${u.status === 'nonaktif' ? 'Aktifkan' : 'Nonaktifkan'}</button></div><p class="msg"></p></div>`).join('') || '<div class="empty"><b>Tidak ada akun yang cocok.</b></div>';
     document.querySelectorAll('.ku[data-u]').forEach(el => {
       const u = el.dataset.u, msg = el.querySelector('.msg');
       el.querySelector('.bsv').onclick = async ev => {
@@ -695,6 +718,7 @@ async function kelola(keep) {
           setTimeout(() => { const m = document.querySelector(`.ku[data-u="${CSS.escape(u)}"] .msg`); if (m) { m.textContent = '✓ Tersimpan. ' + (x.user.peran === 'admin' ? 'Akun ini sekarang admin ' + x.user.sekolah + '. Perubahan berlaku saat dia membuka ulang aplikasi.' : 'Akun ini sekarang siswa.'); m.style.color = 'var(--ok)' } }, 0);
         } catch (e) { b.disabled = false; msg.textContent = 'Tidak bisa terhubung ke server.'; msg.style.color = 'var(--no)' }
       };
+      el.querySelector('.bst').onclick = () => { const k = KEL.find(z => z.username === u); if (k.status === 'nonaktif') kStatus([u], 'aktif', msg); else modal('Nonaktifkan akun?', `Akun ${k.nama} (@${u}) tidak bisa membuka soal sampai diaktifkan lagi. Riwayat nilainya tetap tersimpan.`, 'Nonaktifkan', () => kStatus([u], 'nonaktif', msg)) };
       el.querySelector('.brp').onclick = () => {
         if (el.querySelector('.rp')) { el.querySelector('.rp').remove(); return }
         const d = document.createElement('div'); d.className = 'rp'; d.innerHTML = '<input type="text" class="npw" minlength="6" placeholder="Kata sandi baru (min. 6 karakter)" autocomplete="off"><button class="btn sm p bok">Setel</button>'; el.insertBefore(d, msg);
@@ -708,6 +732,10 @@ async function kelola(keep) {
     });
   };
   draw();
+  document.querySelectorAll('.kw').forEach(el => { const u = el.dataset.w, m = el.querySelector('.msg'), k = KEL.find(z => z.username === u);
+    el.querySelector('.bok2').onclick = () => kStatus([u], 'aktif', m);
+    el.querySelector('.btl').onclick = () => modal('Tolak pendaftaran?', `Akun ${k.nama} (@${u}) akan dihapus. Orang tersebut bisa mendaftar ulang bila perlu.`, 'Tolak & hapus', () => kStatus([u], 'tolak', m)) });
+  const ka = document.getElementById('kall'); if (ka) ka.onclick = () => modal('Setujui semua?', `${WAIT.length} akun yang menunggu akan disetujui sekaligus.`, 'Setujui semua', () => kStatus(WAIT.map(u => u.username), 'aktif'));
   document.getElementById('kq').oninput = e => { KF.q = e.target.value; draw() };
   document.getElementById('kp').onchange = e => { KF.p = e.target.value; draw() };
   document.getElementById('ks').onchange = e => { KF.s = e.target.value; draw() };
