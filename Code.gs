@@ -9,9 +9,13 @@
  * 4. Terapkan → Deployment baru → jenis "Aplikasi web":
  *      Jalankan sebagai: Saya ; Yang memiliki akses: Siapa saja.
  * 5. Salin URL Web App (berakhiran /exec) ke config.js → OMNAS_API_URL.
- * Akun dengan nama pengguna "admin" otomatis menjadi admin: daftarkan akun admin lebih dulu.
+ * Akun dengan nama pengguna "admin" otomatis menjadi SUPERADMIN: daftarkan akun admin lebih dulu.
+ * Peran akun: superadmin (hanya "admin"), admin (admin sekolah), siswa.
+ * Superadmin mengatur peran dan sekolah setiap akun lewat halaman Kelola Akun (alamat situs + #kelola).
+ * Admin sekolah hanya melihat rekap siswa yang nama sekolahnya sama dengan sekolah di akunnya.
+ * Setelah mengganti file ini: Terapkan → Kelola deployment → edit (ikon pensil) → Versi: Versi baru → Terapkan.
  */
-const SH_USERS = 'users', SH_SESS = 'sessions', SH_RES = 'results';
+const SH_USERS = 'users', SH_SESS = 'sessions', SH_RES = 'results', SUPER = 'admin';
 
 function siapkan() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -28,7 +32,7 @@ function doPost(e) {
   try {
     lock.waitLock(20000);
     const d = JSON.parse(e.postData.contents || '{}');
-    const f = { register, login, me, logout, saveResult, results, adminData }[d.action];
+    const f = { register, login, me, logout, saveResult, results, adminData, listUsers, setUser, resetPass }[d.action];
     return out(f ? f(d) : { ok: false, msg: 'Aksi tidak dikenal.' });
   } catch (err) {
     return out({ ok: false, msg: 'Kesalahan server: ' + err.message });
@@ -40,7 +44,11 @@ function sh(n) { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(n);
 function rows(n) { const v = sh(n).getDataRange().getValues(); v.shift(); return v; }
 function hash(s) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join(''); }
 function okUser(u) { return /^[a-z0-9._]{3,30}$/.test(u); }
-function findUser(u) { const r = rows(SH_USERS).find(x => String(x[0]) === u); return r ? { username: r[0], nama: r[1], kelas: r[2], sekolah: r[3], salt: r[4], hash: r[5], peran: r[6] } : null; }
+function roleOf(u, stored) { return u === SUPER ? 'superadmin' : (stored === 'admin' ? 'admin' : 'siswa'); }
+function normSek(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+function findUser(u) { const r = rows(SH_USERS).find(x => String(x[0]) === u); return r ? { username: String(r[0]), nama: r[1], kelas: r[2], sekolah: r[3], salt: r[4], hash: r[5], peran: roleOf(String(r[0]), r[6]) } : null; }
+function rowIndex(u) { const v = sh(SH_USERS).getDataRange().getValues(); for (let i = 1; i < v.length; i++) if (String(v[i][0]) === u) return i + 1; return 0; }
+function isSuper(d) { const x = userOf(d.token); return x && x.peran === 'superadmin' ? x : null; }
 function pub(x) { return { username: x.username, nama: x.nama, kelas: x.kelas, sekolah: x.sekolah, peran: x.peran }; }
 function userOf(token) {
   if (!token) return null;
@@ -52,9 +60,10 @@ function register(d) {
   const u = String(d.username || '').toLowerCase().trim();
   if (!okUser(u)) return { ok: false, msg: 'Nama pengguna 3–30 karakter: huruf kecil, angka, titik, atau garis bawah.' };
   if (!d.nama || String(d.password || '').length < 6) return { ok: false, msg: 'Nama dan kata sandi (minimal 6 karakter) wajib diisi.' };
+  if (u !== SUPER && !String(d.sekolah || '').trim()) return { ok: false, msg: 'Nama sekolah wajib diisi.' };
   if (findUser(u)) return { ok: false, msg: 'Nama pengguna sudah dipakai.' };
   const salt = Utilities.getUuid();
-  sh(SH_USERS).appendRow([u, String(d.nama).slice(0, 60), String(d.kelas || '').slice(0, 10), String(d.sekolah || '').slice(0, 60), salt, hash(salt + d.password), u === 'admin' ? 'admin' : 'siswa', new Date()]);
+  sh(SH_USERS).appendRow([u, String(d.nama).slice(0, 60), String(d.kelas || '').slice(0, 10), String(d.sekolah || '').slice(0, 60), salt, hash(salt + d.password), u === SUPER ? 'superadmin' : 'siswa', new Date()]);
   return login({ username: u, password: d.password });
 }
 
@@ -88,8 +97,46 @@ function results(d) {
 }
 
 function adminData(d) {
-  const x = userOf(d.token); if (!x || x.peran !== 'admin') return { ok: false, msg: 'Akun ini bukan admin.' };
-  const users = rows(SH_USERS).map(r => ({ username: r[0], nama: r[1], kelas: r[2], sekolah: r[3], peran: r[6] }));
-  const res = rows(SH_RES).map(v => Object.assign({ username: String(v[0]) }, JSON.parse(v[6])));
-  return { ok: true, users, results: res };
+  const x = userOf(d.token); if (!x || (x.peran !== 'admin' && x.peran !== 'superadmin')) return { ok: false, msg: 'Akun ini bukan admin.' };
+  let users = rows(SH_USERS).map(r => ({ username: String(r[0]), nama: r[1], kelas: r[2], sekolah: r[3], peran: roleOf(String(r[0]), r[6]) })).filter(u => u.peran === 'siswa');
+  if (x.peran === 'admin') {
+    const ks = normSek(x.sekolah);
+    if (!ks) return { ok: false, msg: 'Akun admin sekolah ini belum punya nama sekolah. Minta superadmin mengisinya di Kelola Akun.' };
+    users = users.filter(u => normSek(u.sekolah) === ks);
+  }
+  const ids = new Set(users.map(u => u.username));
+  const res = rows(SH_RES).filter(v => ids.has(String(v[0]))).map(v => Object.assign({ username: String(v[0]) }, JSON.parse(v[6])));
+  return { ok: true, scope: x.peran === 'admin' ? 'sekolah' : 'semua', sekolah: x.sekolah, users, results: res };
+}
+
+/* ===== Khusus superadmin ===== */
+function listUsers(d) {
+  if (!isSuper(d)) return { ok: false, msg: 'Halaman ini khusus superadmin.' };
+  return { ok: true, users: rows(SH_USERS).map(r => ({ username: String(r[0]), nama: r[1], kelas: r[2], sekolah: r[3], peran: roleOf(String(r[0]), r[6]), dibuat: r[7] ? new Date(r[7]).getTime() : 0 })) };
+}
+
+function setUser(d) {
+  if (!isSuper(d)) return { ok: false, msg: 'Halaman ini khusus superadmin.' };
+  const t = String(d.target || ''), i = rowIndex(t);
+  if (!i) return { ok: false, msg: 'Akun tidak ditemukan.' };
+  if (t === SUPER) return { ok: false, msg: 'Akun superadmin tidak bisa diubah dari sini.' };
+  const peran = d.peran === 'admin' ? 'admin' : 'siswa', s = sh(SH_USERS);
+  if (d.sekolah !== undefined) s.getRange(i, 4).setValue(String(d.sekolah).slice(0, 60));
+  if (d.kelas !== undefined) s.getRange(i, 3).setValue(String(d.kelas).slice(0, 10));
+  if (d.nama) s.getRange(i, 2).setValue(String(d.nama).slice(0, 60));
+  if (peran === 'admin' && !normSek(d.sekolah !== undefined ? d.sekolah : s.getRange(i, 4).getValue())) return { ok: false, msg: 'Isi nama sekolah dulu sebelum menjadikannya admin sekolah.' };
+  s.getRange(i, 7).setValue(peran);
+  return { ok: true, user: pub(findUser(t)) };
+}
+
+function resetPass(d) {
+  if (!isSuper(d)) return { ok: false, msg: 'Halaman ini khusus superadmin.' };
+  const t = String(d.target || ''), i = rowIndex(t);
+  if (!i) return { ok: false, msg: 'Akun tidak ditemukan.' };
+  if (String(d.password || '').length < 6) return { ok: false, msg: 'Kata sandi baru minimal 6 karakter.' };
+  const salt = Utilities.getUuid(), s = sh(SH_USERS);
+  s.getRange(i, 5, 1, 2).setValues([[salt, hash(salt + d.password)]]);
+  const ss = sh(SH_SESS), v = ss.getDataRange().getValues();
+  for (let k = v.length - 1; k >= 1; k--) if (String(v[k][1]) === t) ss.deleteRow(k + 1);
+  return { ok: true };
 }

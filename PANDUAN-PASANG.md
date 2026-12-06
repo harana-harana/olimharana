@@ -58,3 +58,19 @@ Setelah situs bisa dibuka lewat domain mbak (https), aplikasi bisa dipasang di H
 - iPhone/iPad (Safari): buka alamat situs → ketuk tombol Bagikan (kotak dengan panah ke atas) → "Tambah ke Layar Utama".
 Ikon medali emas "Olimpiade" akan muncul di layar HP, dan aplikasi terbuka penuh layar seperti aplikasi biasa. Di Beranda juga ada tombol "Pasang di HP" yang menampilkan petunjuk ini.
 File yang dibutuhkan untuk fitur ini: manifest.webmanifest, sw.js, dan folder icons (semuanya sudah ada di zip, unggah ke root repo).
+
+## G. Peran akun: superadmin, admin sekolah, siswa
+
+- **Superadmin** = akun dengan nama pengguna `admin` (otomatis). Halaman pengelolaannya: alamat situs + `#kelola`, misalnya `https://olimharana.my.id/#kelola`. Bisa juga lewat menu **Kelola Akun** setelah masuk.
+- Di **Kelola Akun**, superadmin bisa:
+  - mengubah peran tiap akun menjadi **Siswa** atau **Admin sekolah**;
+  - merapikan nama sekolah (supaya siswa satu sekolah tergabung);
+  - mereset kata sandi akun yang lupa.
+- **Admin sekolah** melihat menu **Rekap Sekolah**: nilai semua siswa yang nama sekolahnya sama dengan sekolah di akunnya (huruf besar/kecil dan tanda baca diabaikan), lengkap dengan detail tiap siswa dan unduhan CSV, Excel (dua lembar: Ringkasan dan Detail nilai), atau PDF (lewat jendela cetak → Simpan sebagai PDF).
+- **Superadmin** melihat **Rekap Siswa** semua sekolah dan bisa menyaringnya per sekolah.
+- Saat mendaftar, kolom **Sekolah** sekarang wajib diisi.
+
+**Setelah mengganti Code.gs** (wajib agar fitur ini jalan di server):
+1. Buka Google Sheet → Ekstensi → Apps Script, ganti seluruh isi Code.gs dengan versi baru, simpan.
+2. Terapkan → **Kelola deployment** → klik ikon pensil → Versi: **Versi baru** → Terapkan.
+   URL /exec tetap sama, jadi config.js tidak perlu diubah.
