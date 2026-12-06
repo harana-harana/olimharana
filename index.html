@@ -157,7 +157,7 @@ table.tb.mini{font-size:13px}table.tb.mini th,table.tb.mini td{padding:3px 7px}
 @media(max-width:760px){.ku.sup .mute{grid-column:1/-1!important}.ku{grid-template-columns:1fr 1fr}.ku .nm{grid-column:1/-1}.ku .act{grid-column:1/-1}.kstat{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:640px){.score{grid-template-columns:1fr;justify-items:start}.ring{width:110px;height:110px}.hero svg{opacity:.2}}
 @media(max-width:760px){.auth{grid-template-columns:1fr}.top nav{width:100%}.top nav #who{display:none}}
-.foot{text-align:center;font-size:13px;color:var(--mute);padding:18px 16px 26px;border-top:1px solid var(--line);margin-top:28px}#printArea{display:none}.dlg{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}.dlg::before{content:'Unduh:';font-size:13px;color:var(--mute)}
+.fsrc{display:inline-block;max-width:720px;font-size:12px;margin-top:4px;line-height:1.5}.foot{text-align:center;font-size:13px;color:var(--mute);padding:18px 16px 26px;border-top:1px solid var(--line);margin-top:28px}#printArea{display:none}.dlg{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}.dlg::before{content:'Unduh:';font-size:13px;color:var(--mute)}
 @media print{body.printing>*:not(#printArea){display:none!important}body.printing #printArea{display:block;font-family:Arial,sans-serif;color:#000;font-size:11px}#printArea h1{font-size:18px;margin:0 0 2px}#printArea h2{font-size:14px;margin:14px 0 6px}#printArea .ps,#printArea .pf{color:#555;margin:0 0 8px}#printArea table{width:100%;border-collapse:collapse}#printArea th{background:#0b6e4f!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}#printArea th,#printArea td{border:1px solid #999;padding:3px 5px;text-align:left}#printArea tr{break-inside:avoid}@page{margin:12mm}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -166,7 +166,7 @@ table.tb.mini{font-size:13px}table.tb.mini th,table.tb.mini td{padding:3px 7px}
 <header class="top"><div class="in"><h1 id="ttl">Latihan Olimpiade</h1>
 <nav id="nav" hidden><button data-v="home">Beranda</button><button data-v="lat">Latihan</button><button data-v="ulang">Soal Ulang<span class="badge" id="nUlang" hidden></span></button><button data-v="dash">Dashboard</button><button data-v="adm" id="navAdm" hidden>Rekap</button><button data-v="kel" id="navKel" hidden>Kelola Akun<span class="badge" id="nKel" hidden></span></button><span id="who"></span><button id="out">Keluar</button></nav></div></header>
 <main id="app"></main>
-<footer class="foot">© 2026 <b>harana_project</b> · Hak cipta dilindungi.</footer>
+<footer class="foot">© 2026 <b>harana_project</b> · Hak cipta aplikasi dilindungi.<br><span class="fsrc">Soal OMNAS bersumber dari <i>Competition Guide Book</i> (Emerald Education Centre) dan soal COSMII dari contoh soal penyelenggara COSMII. Hak cipta soal milik penerbit dan penyelenggara masing-masing. Bukan aplikasi resmi penyelenggara kompetisi mana pun.</span></footer>
 <div class="modal" id="modal"><div class="box"><h3 id="mT"></h3><p id="mP"></p><div class="nav"><button class="btn" id="mNo">Kembali</button><button class="btn p" id="mYes">Ya</button></div></div></div>
 
 <script src="config.js"></script>
