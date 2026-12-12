@@ -74,3 +74,13 @@ File yang dibutuhkan untuk fitur ini: manifest.webmanifest, sw.js, dan folder ic
 1. Buka Google Sheet → Ekstensi → Apps Script, ganti seluruh isi Code.gs dengan versi baru, simpan.
 2. Terapkan → **Kelola deployment** → klik ikon pensil → Versi: **Versi baru** → Terapkan.
    URL /exec tetap sama, jadi config.js tidak perlu diubah.
+
+## H. Persetujuan akun baru
+
+- Setiap akun yang baru mendaftar berstatus **menunggu**. Pemiliknya bisa masuk, tetapi hanya melihat pesan "Menunggu persetujuan" dan belum bisa membuka soal.
+- Superadmin menyetujui akun di **Kelola Akun → Menunggu persetujuan**: tombol **Setujui**, **Tolak** (akun dihapus), atau **Setujui semua**. Jumlah akun yang menunggu tampil sebagai angka di menu Kelola Akun.
+- Akun yang sudah aktif bisa **dinonaktifkan** (soal terkunci, riwayat nilai tetap ada) dan **diaktifkan** lagi kapan saja.
+- Hanya superadmin yang bisa menyetujui. Admin sekolah tidak bisa.
+- Akun yang sudah ada sebelum fitur ini dipasang otomatis dianggap aktif.
+
+Setelah mengganti Code.gs dengan versi ini: jalankan fungsi `siapkan` sekali lagi (menambah kolom **status** di lembar users), lalu Terapkan → Kelola deployment → pensil → Versi baru → Terapkan.
