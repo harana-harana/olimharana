@@ -176,6 +176,7 @@ table.tb.mini{font-size:13px}table.tb.mini th,table.tb.mini td{padding:3px 7px}
 <script src="data/mtk3-l08-10.js"></script>
 <script src="data/mtk3-l11-17.js"></script>
 <script src="data/mtk3-l04-05-12.js"></script>
+<script src="data/mtk3-isian-ke-pg.js"></script>
 <script src="data/mtk3-t01-03.js"></script>
 <script src="data/mtk3-t04-06.js"></script>
 <script src="data/mtk3-t07-09.js"></script>
@@ -573,7 +574,7 @@ function startUlang(items) {
 function renderU() {
   const it = X.items[X.idx], q = P(it.subj, it.pack).qs[it.qi], n = X.items.length, ck = X.checked[X.idx], a = X.ans[X.idx];
   const label = `${SUB[it.subj].short} · ${P(it.subj, it.pack).n} No. ${it.qi + 1}`;
-  app.innerHTML = `<div class="bar"><span class="t">Ulang soal ${X.idx + 1} dari ${n}</span><span>${X.okc} benar</span><button class="btn sm" id="stopU">Selesai</button></div><div class="prog"><i style="width:${X.checked.filter(Boolean).length / n * 100}%"></i></div>
+  app.innerHTML = `<div class="bar"><span class="t">Ulang soal ${X.idx + 1} dari ${n}</span><span title="Tiap soal bernilai ${num(100 / n)}">Skor ${num(X.okc / n * 100)} · ${X.okc} benar</span><button class="btn sm" id="stopU">Selesai</button></div><div class="prog"><i style="width:${X.checked.filter(Boolean).length / n * 100}%"></i></div>
   <article class="qcard">${ck ? qBody(q, it.qi, a, true, label) : qBody(q, it.qi, a, false, label)}</article>
   ${ck ? `<p class="insight">${grade(q, a) === 1 ? '✓ Benar! Soal ini dipindah ke "Sudah dikuasai".' : 'Belum tepat. Soal ini tetap di Soal Ulang. Pelajari pembahasannya, lalu coba lagi lain waktu.'}</p>` : ''}
   <div class="nav"><button class="btn" id="prevU" ${X.idx ? '' : 'disabled'}>← Sebelumnya</button>${ck ? (X.idx < n - 1 ? '<button class="btn p" id="nextU">Soal berikutnya →</button>' : '<button class="btn y" id="endU">Selesai mengulang</button>') : `<button class="btn p" id="chk" ${answered(q, a) ? '' : 'disabled'}>Periksa jawaban</button>`}</div>`;
@@ -581,8 +582,22 @@ function renderU() {
   const ch = document.getElementById('chk'); if (ch) ch.onclick = () => { const ok = grade(q, X.ans[X.idx]) === 1; X.checked[X.idx] = true; if (ok) X.okc++; saveResult({ id: rid(), ts: Date.now(), kind: 'ulang', subj: it.subj, pack: it.pack, qi: it.qi, ok }).then(updBadge); renderU() };
   const pv = document.getElementById('prevU'); if (pv) pv.onclick = () => { X.idx--; renderU(); scrollTo(0, 0) };
   const nx = document.getElementById('nextU'); if (nx) nx.onclick = () => { X.idx++; renderU(); scrollTo(0, 0) };
-  const en = document.getElementById('endU'); if (en) en.onclick = ulang;
-  document.getElementById('stopU').onclick = ulang;
+  const en = document.getElementById('endU'); if (en) en.onclick = hasilU;
+  document.getElementById('stopU').onclick = () => { const left = X.checked.filter(c => !c).length; if (!X.checked.some(Boolean)) return ulang(); if (!left) return hasilU(); modal('Selesai mengulang?', `Masih ada ${left} soal yang belum diperiksa. Soal itu dihitung belum benar dalam skor.`, 'Ya, lihat skor', hasilU) };
+}
+// skor soal ulang: proporsional terhadap banyak soal yang diulang (semua benar = 100)
+function hasilU() {
+  const n = X.items.length, b = X.okc, sc = Math.round(b / n * 1000) / 10, per = 100 / n, left = X.checked.filter(c => !c).length;
+  const salah = X.items.filter((it, i) => !(X.checked[i] && grade(P(it.subj, it.pack).qs[it.qi], X.ans[i]) === 1));
+  const C = 2 * Math.PI * 52, msg = sc >= 85 ? 'Hebat sekali!' : sc >= 70 ? 'Bagus, tinggal sedikit lagi.' : sc >= 50 ? 'Lumayan, ayo kuatkan yang masih salah.' : 'Tetap semangat, pelajari pembahasannya ya.';
+  stopT(); ttl.textContent = 'Hasil Soal Ulang'; X.done = true;
+  app.innerHTML = `<section class="score"><svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#ffffff2a" stroke-width="12"/><circle cx="60" cy="60" r="52" fill="none" stroke="#f4b400" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C * sc / 100} ${C}" transform="rotate(-90 60 60)"/><text x="60" y="58" text-anchor="middle" fill="#fff" font-size="28" font-weight="700" font-family="Lexend">${num(sc)}</text><text x="60" y="80" text-anchor="middle" fill="#d9f2e8" font-size="12" font-family="Lexend">dari 100</text></svg>
+  <div><h2>${msg}</h2><p>Skor Soal Ulang: ${b} dari ${n} soal benar. Karena ada ${n} soal yang diulang, tiap soal bernilai ${num(per)}.</p><div class="stats"><span>✓ Benar ${b}</span><span>✗ Belum benar ${n - b - left}</span>${left ? `<span>○ Belum dikerjakan ${left}</span>` : ''}</div></div></section>
+  <div class="grid">${X.items.map((it, i) => { const ok = X.checked[i] && grade(P(it.subj, it.pack).qs[it.qi], X.ans[i]) === 1; return `<button data-j="${i}" class="${ok ? 'r1' : 'r0'}" title="${esc(SUB[it.subj].short + ' · ' + P(it.subj, it.pack).n + ' No. ' + (it.qi + 1))}">${i + 1}</button>` }).join('')}</div>
+  <div class="nav" style="justify-content:flex-start">${salah.length ? `<button class="btn p" id="lagiU">↻ Ulangi yang belum benar (${salah.length})</button>` : ''}<button class="btn" id="kembaliU">← Kembali ke Soal Ulang</button></div>`;
+  app.querySelectorAll('.grid [data-j]').forEach(el => el.onclick = () => { X.idx = +el.dataset.j; renderU(); scrollTo(0, 0) });
+  const lg = document.getElementById('lagiU'); if (lg) lg.onclick = () => startUlang(salah);
+  document.getElementById('kembaliU').onclick = ulang; updBadge(); scrollTo(0, 0);
 }
 function study(items) {
   stopT(); setNav('ulang'); ttl.textContent = 'Pelajari pembahasan';
