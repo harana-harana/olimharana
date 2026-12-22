@@ -329,6 +329,7 @@ async function loadResults() {
 }
 async function saveResult(r) { RES.push(r); let ok = false; try { const x = await call('saveResult', { token: SESS.token, result: r }); ok = x.ok } catch (e) { } if (!ok) { const p = LS.get(pendKey()) || []; p.push(r); LS.set(pendKey(), p) } return ok }
 const tests = (res) => (res || RES).filter(r => !r.kind);
+const ulangSesi = (res) => (res || RES).filter(r => r.kind === 'ulangsesi');
 
 /* ================= BANK SOAL ULANG ================= */
 // dari riwayat: soal yang salah di latihan dan belum dijawab benar sesudahnya
@@ -338,8 +339,8 @@ function reviewBank(res) {
     if (!r.kind) {
       (r.wrong || []).forEach(qi => { const k = r.subj + '|' + r.pack + '|' + qi; if (!st[k] || st[k].done) st[k] = { subj: r.subj, pack: r.pack, qi, since: r.ts, tries: 0, done: false }; else st[k].since = r.ts });
       (r.right || []).forEach(qi => { const k = r.subj + '|' + r.pack + '|' + qi; if (st[k] && !st[k].done) { st[k].done = true; st[k].doneTs = r.ts } });
-    } else if (r.kind === 'ulang') {
-      const k = r.subj + '|' + r.pack + '|' + r.qi; if (!st[k]) return; st[k].tries++; st[k].lastTry = r.ts; if (r.ok) { st[k].done = true; st[k].doneTs = r.ts }
+    } else if (r.kind === 'ulang' || r.kind === 'ulangsesi') {
+      (r.kind === 'ulang' ? [r] : (r.items || [])).forEach(it => { const k = it.subj + '|' + it.pack + '|' + it.qi; if (!st[k]) return; st[k].tries++; st[k].lastTry = r.ts; if (it.ok) { st[k].done = true; st[k].doneTs = r.ts } });
     }
   });
   return Object.values(st).filter(x => P(x.subj, x.pack) && P(x.subj, x.pack).qs[x.qi]);
@@ -457,7 +458,7 @@ function packs(k) {
 let X = null, tEnd = 0, tick = null; // X = {mode:'test'|'ulang', subj, pack, list:[qi], ans:[], idx, dur}
 function stopT() { if (tick) clearInterval(tick); tick = null }
 function guard(fn) {
-  if (X && X.mode === 'test' && !X.done && X.ans.some((a, i) => answered(X.qs[i], a))) modal('Tinggalkan latihan?', 'Jawaban yang sudah diisi akan hilang dan tidak dinilai.', 'Keluar', () => { stopT(); X = null; fn() });
+  if (X && (X.mode === 'test' || X.mode === 'ulang') && !X.done && X.ans.some((a, i) => answered(X.qs[i], a))) modal(X.mode === 'ulang' ? 'Tinggalkan sesi Soal Ulang?' : 'Tinggalkan latihan?', 'Jawaban yang sudah diisi akan hilang dan tidak dinilai.', 'Keluar', () => { stopT(); X = null; fn() });
   else { stopT(); if (X && !X.done) X = null; fn() }
 }
 function start(k, pid) {
@@ -491,7 +492,7 @@ function bindAnswer(onChange) {
 function render() {
   const n = X.list.length, qi = X.list[X.idx], q = X.qs[qi], cnt = X.list.filter((j, i) => answered(X.qs[j], X.ans[i])).length;
   app.innerHTML = `<div class="bar"><span class="t">Soal ${X.idx + 1} dari ${n}</span><span id="cnt">${cnt}/${n} terjawab</span><span class="timer${(tEnd - Date.now()) <= 300000 ? ' low' : ''}" id="timer">⏱ ${fmt(Math.round((tEnd - Date.now()) / 1000))}</span></div><div class="prog"><i id="pg" style="width:${cnt / n * 100}%"></i></div>
-  <article class="qcard">${qBody(q, qi, X.ans[X.idx], false)}</article>
+  <article class="qcard">${qBody(q, qi, X.ans[X.idx], false, X.lab && X.lab[X.idx])}</article>
   <div class="nav"><button class="btn" id="prev" ${X.idx ? '' : 'disabled'}>← Sebelumnya</button>${X.idx < n - 1 ? `<button class="btn p" id="next">Berikutnya →</button>` : `<button class="btn y" id="fin">Kumpulkan & lihat skor</button>`}</div>
   <div class="grid" id="lj">${X.list.map((j, i) => `<button data-g="${i}" class="${answered(X.qs[j], X.ans[i]) ? 'done' : ''}${i === X.idx ? ' cur' : ''}">${i + 1}</button>`).join('')}</div>
   ${X.idx < n - 1 ? `<div class="nav" style="justify-content:flex-end"><button class="btn y" id="fin2">Kumpulkan & lihat skor</button></div>` : ''}`;
@@ -502,6 +503,7 @@ function render() {
   app.querySelectorAll('#fin,#fin2').forEach(b => b.onclick = () => { const left = n - X.list.filter((j, i) => answered(X.qs[j], X.ans[i])).length; modal('Kumpulkan lembar jawaban?', left ? `Masih ada ${left} soal yang belum dijawab. Soal kosong dihitung salah dan masuk ke Soal Ulang.` : 'Semua soal sudah dijawab. Setelah dikumpulkan, jawaban tidak bisa diubah.', 'Kumpulkan', () => finish(false)) });
 }
 function finish(timeout) {
+  if (X.mode === 'ulang') return finishU(timeout);
   stopT(); X.done = true; const used = X.dur - Math.max(0, Math.round((tEnd - Date.now()) / 1000));
   const g = X.list.map((qi, i) => grade(X.qs[qi], X.ans[i])), n = g.length, b = g.filter(v => v === 1).length, h = g.filter(v => v === .5).length;
   const sc = Math.round(b / n * 1000) / 10;
@@ -538,7 +540,7 @@ function review(filt) {
   const rv = document.getElementById('rv'), g = X.g;
   const draw = () => {
     rv.innerHTML = `<div class="filter"><button data-f="all">Semua pembahasan</button><button data-f="wrong">Hanya yang belum benar</button></div>` +
-      (X.list.map((qi, i) => filt === 'wrong' && g[i] === 1 ? '' : `<article class="qcard" id="r${i}">${qBody(X.qs[qi], qi, X.ans[i], true)}</article>`).join('') || '<p>Semua soal benar.</p>');
+      (X.list.map((qi, i) => filt === 'wrong' && g[i] === 1 ? '' : `<article class="qcard" id="r${i}">${qBody(X.qs[qi], qi, X.ans[i], true, X.lab && X.lab[i])}</article>`).join('') || '<p>Semua soal benar.</p>');
     rv.querySelectorAll('[data-f]').forEach(b => { b.classList.toggle('on', b.dataset.f === filt); b.onclick = () => { filt = b.dataset.f; draw() } });
   };
   draw(); rv.scrollIntoView({ behavior: 'smooth' });
@@ -550,7 +552,7 @@ function ulang() {
   const bank = reviewBank(), pend = bank.filter(x => !x.done), done = bank.filter(x => x.done);
   const groups = {}; pend.forEach(x => { const k = x.subj + '|' + x.pack; (groups[k] = groups[k] || []).push(x) });
   const keys = Object.keys(groups).sort();
-  app.innerHTML = `<div class="dhead"><div><h2>Soal Ulang</h2><p class="mute">Soal yang pernah salah tersimpan di sini sampai kamu menjawabnya dengan benar. Beri jeda dulu (beberapa jam atau besok) supaya benar-benar paham, bukan sekadar ingat.</p></div></div>
+  app.innerHTML = `<div class="dhead"><div><h2>Soal Ulang</h2><p class="mute">Soal yang pernah salah tersimpan di sini sampai kamu menjawabnya dengan benar. Beri jeda dulu (beberapa jam atau besok) supaya benar-benar paham, bukan sekadar ingat. Sesi ulang dikerjakan seperti latihan biasa; kunci dan skor muncul setelah dikumpulkan (semua benar = 100).</p></div><button class="btn" id="dU">📊 Dashboard Soal Ulang</button></div>
   <div class="tiles"><div><small>Menunggu diulang</small><b>${pend.length}</b></div><div><small>Sudah dikuasai</small><b>${done.length}</b></div><div><small>Siap diulang (jeda ≥ 3 jam)</small><b>${pend.filter(x => Date.now() - x.since >= 3 * 3600e3).length}</b></div></div>
   ${pend.length ? `<div class="nav" style="justify-content:flex-start"><button class="btn p" id="allU">↻ Kerjakan semua soal ulang (${pend.length})</button><button class="btn" id="allS">📖 Pelajari semua kunci & pembahasan</button></div>` : `<div class="empty"><b>Tidak ada soal yang menunggu diulang.</b><p>${done.length ? 'Semua soal yang pernah salah sudah kamu kuasai. Mantap!' : 'Kerjakan satu paket latihan dulu. Soal yang salah akan otomatis masuk ke sini.'}</p><button class="btn p" id="goL2">Ke Latihan Soal</button></div>`}
   ${keys.map(k => { const [s, p] = k.split('|'), it = groups[k], pk = P(s, p), oldest = Math.min(...it.map(x => x.since)), ready = Date.now() - oldest >= 3 * 3600e3;
@@ -559,45 +561,54 @@ function ulang() {
     <div class="fil"><button class="btn sm p" data-u="${k}">↻ Kerjakan ulang</button><button class="btn sm" data-s="${k}">📖 Pelajari kunci & pembahasan</button></div></section>` }).join('')}
   ${done.length ? `<details class="panel"><summary><b>Sudah dikuasai (${done.length})</b></summary><p class="mute">${done.sort((a, b) => b.doneTs - a.doneTs).slice(0, 60).map(x => `${SUB[x.subj].short} ${P(x.subj, x.pack).n} No. ${x.qi + 1}`).join(' · ')}</p></details>` : ''}`;
   const a = document.getElementById('allU'); if (a) a.onclick = () => startUlang(pend);
+  document.getElementById('dU').onclick = () => dash(null, 'ulang');
   const s = document.getElementById('allS'); if (s) s.onclick = () => study(pend);
   const g2 = document.getElementById('goL2'); if (g2) g2.onclick = latihan;
   app.querySelectorAll('[data-u]').forEach(b => b.onclick = () => startUlang(groups[b.dataset.u]));
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => study(groups[b.dataset.s]));
   scrollTo(0, 0);
 }
-// mode ulang: satu soal per layar, periksa langsung, benar → dikuasai
+// mode ulang: dikerjakan seperti latihan biasa (tanpa kunci), dikumpulkan, baru dinilai & dibahas
 function startUlang(items) {
   items = items.slice().sort((a, b) => (a.subj + a.pack).localeCompare(b.subj + b.pack) || a.qi - b.qi);
-  X = { mode: 'ulang', items, idx: 0, ans: items.map(it => blank(P(it.subj, it.pack).qs[it.qi])), checked: items.map(() => false), okc: 0, done: false };
-  ttl.textContent = 'Mengulang soal'; renderU();
+  const qs = items.map(it => P(it.subj, it.pack).qs[it.qi]);
+  const dur = Math.max(120, Math.ceil(items.reduce((t, it) => { const p = P(it.subj, it.pack); return t + durOf(p) / p.qs.length }, 0) / 60) * 60);
+  X = { mode: 'ulang', items, qs, list: qs.map((_, i) => i), ans: qs.map(blank), idx: 0, dur, done: false,
+    lab: items.map(it => `${SUB[it.subj].short} · ${P(it.subj, it.pack).n} No. ${it.qi + 1}`) };
+  setNav('ulang'); ttl.textContent = 'Sesi Soal Ulang (' + items.length + ' soal)'; tEnd = Date.now() + X.dur * 1000; stopT();
+  tick = setInterval(() => { const left = Math.round((tEnd - Date.now()) / 1000), el = document.getElementById('timer'); if (el) { el.textContent = '⏱ ' + fmt(left); el.classList.toggle('low', left <= 60) } if (left <= 0) { stopT(); document.getElementById('modal').classList.remove('show'); finish(true) } }, 1000);
+  render(); scrollTo(0, 0);
 }
-function renderU() {
-  const it = X.items[X.idx], q = P(it.subj, it.pack).qs[it.qi], n = X.items.length, ck = X.checked[X.idx], a = X.ans[X.idx];
-  const label = `${SUB[it.subj].short} · ${P(it.subj, it.pack).n} No. ${it.qi + 1}`;
-  app.innerHTML = `<div class="bar"><span class="t">Ulang soal ${X.idx + 1} dari ${n}</span><span title="Tiap soal bernilai ${num(100 / n)}">Skor ${num(X.okc / n * 100)} · ${X.okc} benar</span><button class="btn sm" id="stopU">Selesai</button></div><div class="prog"><i style="width:${X.checked.filter(Boolean).length / n * 100}%"></i></div>
-  <article class="qcard">${ck ? qBody(q, it.qi, a, true, label) : qBody(q, it.qi, a, false, label)}</article>
-  ${ck ? `<p class="insight">${grade(q, a) === 1 ? '✓ Benar! Soal ini dipindah ke "Sudah dikuasai".' : 'Belum tepat. Soal ini tetap di Soal Ulang. Pelajari pembahasannya, lalu coba lagi lain waktu.'}</p>` : ''}
-  <div class="nav"><button class="btn" id="prevU" ${X.idx ? '' : 'disabled'}>← Sebelumnya</button>${ck ? (X.idx < n - 1 ? '<button class="btn p" id="nextU">Soal berikutnya →</button>' : '<button class="btn y" id="endU">Selesai mengulang</button>') : `<button class="btn p" id="chk" ${answered(q, a) ? '' : 'disabled'}>Periksa jawaban</button>`}</div>`;
-  if (!ck) bindAnswer(full => { if (full) renderU(); else document.getElementById('chk').disabled = !answered(q, X.ans[X.idx]) });
-  const ch = document.getElementById('chk'); if (ch) ch.onclick = () => { const ok = grade(q, X.ans[X.idx]) === 1; X.checked[X.idx] = true; if (ok) X.okc++; saveResult({ id: rid(), ts: Date.now(), kind: 'ulang', subj: it.subj, pack: it.pack, qi: it.qi, ok }).then(updBadge); renderU() };
-  const pv = document.getElementById('prevU'); if (pv) pv.onclick = () => { X.idx--; renderU(); scrollTo(0, 0) };
-  const nx = document.getElementById('nextU'); if (nx) nx.onclick = () => { X.idx++; renderU(); scrollTo(0, 0) };
-  const en = document.getElementById('endU'); if (en) en.onclick = hasilU;
-  document.getElementById('stopU').onclick = () => { const left = X.checked.filter(c => !c).length; if (!X.checked.some(Boolean)) return ulang(); if (!left) return hasilU(); modal('Selesai mengulang?', `Masih ada ${left} soal yang belum diperiksa. Soal itu dihitung belum benar dalam skor.`, 'Ya, lihat skor', hasilU) };
+function finishU(timeout) {
+  stopT(); X.done = true; const used = X.dur - Math.max(0, Math.round((tEnd - Date.now()) / 1000));
+  const g = X.list.map(i => grade(X.qs[i], X.ans[i]) === 1 ? 1 : 0), n = g.length, b = g.filter(Boolean).length;
+  const sc = Math.round(b / n * 1000) / 10, subj = [...new Set(X.items.map(it => it.subj))];
+  const rec = { id: rid(), ts: Date.now(), kind: 'ulangsesi', skor: sc, benar: b, n, durasi: used, habis: !!timeout,
+    mapel: subj.map(k => mName(k)).join(', '), paket: 'Soal Ulang ' + n + ' soal', items: X.items.map((it, i) => ({ subj: it.subj, pack: it.pack, qi: it.qi, ok: !!g[i] })) };
+  X.g = g; X.rec = rec;
+  saveResult(rec).then(ok => { const st = document.getElementById('saved'); if (st) st.textContent = ok ? '✓ Skor Soal Ulang tersimpan di akunmu.' : 'Skor tersimpan sementara di perangkat ini dan akan dikirim saat terhubung.'; updBadge() });
+  hasilU(timeout);
 }
-// skor soal ulang: proporsional terhadap banyak soal yang diulang (semua benar = 100)
-function hasilU() {
-  const n = X.items.length, b = X.okc, sc = Math.round(b / n * 1000) / 10, per = 100 / n, left = X.checked.filter(c => !c).length;
-  const salah = X.items.filter((it, i) => !(X.checked[i] && grade(P(it.subj, it.pack).qs[it.qi], X.ans[i]) === 1));
+function hasilU(timeout) {
+  const g = X.g, rec = X.rec, n = rec.n, b = rec.benar, sc = rec.skor, nw = n - b;
+  const salah = X.items.filter((it, i) => !g[i]);
   const C = 2 * Math.PI * 52, msg = sc >= 85 ? 'Hebat sekali!' : sc >= 70 ? 'Bagus, tinggal sedikit lagi.' : sc >= 50 ? 'Lumayan, ayo kuatkan yang masih salah.' : 'Tetap semangat, pelajari pembahasannya ya.';
-  stopT(); ttl.textContent = 'Hasil Soal Ulang'; X.done = true;
+  ttl.textContent = 'Hasil Soal Ulang';
   app.innerHTML = `<section class="score"><svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#ffffff2a" stroke-width="12"/><circle cx="60" cy="60" r="52" fill="none" stroke="#f4b400" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C * sc / 100} ${C}" transform="rotate(-90 60 60)"/><text x="60" y="58" text-anchor="middle" fill="#fff" font-size="28" font-weight="700" font-family="Lexend">${num(sc)}</text><text x="60" y="80" text-anchor="middle" fill="#d9f2e8" font-size="12" font-family="Lexend">dari 100</text></svg>
-  <div><h2>${msg}</h2><p>Skor Soal Ulang: ${b} dari ${n} soal benar. Karena ada ${n} soal yang diulang, tiap soal bernilai ${num(per)}.</p><div class="stats"><span>✓ Benar ${b}</span><span>✗ Belum benar ${n - b - left}</span>${left ? `<span>○ Belum dikerjakan ${left}</span>` : ''}</div></div></section>
-  <div class="grid">${X.items.map((it, i) => { const ok = X.checked[i] && grade(P(it.subj, it.pack).qs[it.qi], X.ans[i]) === 1; return `<button data-j="${i}" class="${ok ? 'r1' : 'r0'}" title="${esc(SUB[it.subj].short + ' · ' + P(it.subj, it.pack).n + ' No. ' + (it.qi + 1))}">${i + 1}</button>` }).join('')}</div>
-  <div class="nav" style="justify-content:flex-start">${salah.length ? `<button class="btn p" id="lagiU">↻ Ulangi yang belum benar (${salah.length})</button>` : ''}<button class="btn" id="kembaliU">← Kembali ke Soal Ulang</button></div>`;
-  app.querySelectorAll('.grid [data-j]').forEach(el => el.onclick = () => { X.idx = +el.dataset.j; renderU(); scrollTo(0, 0) });
+  <div><h2>${msg}</h2>${timeout ? '<p><b>Waktu habis</b>, jawaban dikumpulkan otomatis.</p>' : ''}<p>Soal Ulang: ${b} dari ${n} soal benar · tiap soal bernilai ${num(100 / n)} · waktu ${fmt(rec.durasi)}.</p><div class="stats"><span>✓ Benar ${b}</span><span>✗ Belum benar ${nw}</span>${b ? `<span>🏅 ${b} soal pindah ke "Sudah dikuasai"</span>` : ''}</div><p class="saved" id="saved">Menyimpan skor…</p></div></section>
+  <div class="grid">${X.list.map((qi, i) => `<button data-j="${i}" class="${g[i] ? 'r1' : 'r0'}" title="${esc(X.lab[i])}">${i + 1}</button>`).join('')}</div>
+  <div class="choice"><button id="cSee"><b>📖 Lihat kunci & pembahasan</b><small>${nw ? 'Pelajari langkah-langkah soal yang belum benar.' : 'Pastikan caramu sudah tepat.'}</small></button>
+  ${nw ? `<button id="cLater"><b>⏰ Ulangi nanti</b><small>${nw} soal yang belum benar tetap di menu Soal Ulang. Beri jeda dulu supaya benar-benar paham.</small></button>` : ''}
+  <button id="cDash"><b>📊 Dashboard Soal Ulang</b><small>Lihat perkembangan skor sesi-sesi Soal Ulang.</small></button></div>
+  <div class="nav" style="justify-content:flex-start">${nw ? `<button class="btn" id="lagiU">↻ Ulangi yang belum benar sekarang (${nw})</button>` : ''}<button class="btn" id="kembaliU">← Kembali ke Soal Ulang</button></div>
+  <div id="rv"></div>`;
+  document.getElementById('cSee').onclick = () => review(nw ? 'wrong' : 'all');
+  const cl = document.getElementById('cLater'); if (cl) cl.onclick = ulang;
+  document.getElementById('cDash').onclick = () => dash(null, 'ulang');
   const lg = document.getElementById('lagiU'); if (lg) lg.onclick = () => startUlang(salah);
-  document.getElementById('kembaliU').onclick = ulang; updBadge(); scrollTo(0, 0);
+  document.getElementById('kembaliU').onclick = ulang;
+  app.querySelectorAll('[data-j]').forEach(el => el.onclick = () => { review('all'); setTimeout(() => { const e = document.getElementById('r' + el.dataset.j); if (e) e.scrollIntoView({ behavior: 'smooth' }) }, 30) });
+  scrollTo(0, 0);
 }
 function study(items) {
   stopT(); setNav('ulang'); ttl.textContent = 'Pelajari pembahasan';
@@ -619,8 +630,9 @@ function lineChart(labels, vals, cols) {
   vals.forEach((v, i) => g += `<circle cx="${Xp(i)}" cy="${Y(v)}" r="5" fill="${cols[i]}"><title>${esc(labels[i])}: ${num(v)}</title></circle>`);
   return g + '</svg>';
 }
-function dash(dv) {
+function dash(dv, tab) {
   stopT(); X = null; const D = dv || { user: SESS.user, res: RES, back: null }; setNav(D.back ? 'adm' : 'dash'); ttl.textContent = D.back ? 'Detail Siswa' : 'Dashboard';
+  if (tab === 'ulang') return dashU(dv, D);
   const T = tests(D.res), n = T.length, avg = n ? T.reduce((a, r) => a + r.skor, 0) / n : 0, best = n ? Math.max(...T.map(r => r.skor)) : 0, time = T.reduce((a, r) => a + (r.durasi || 0), 0);
   const bank = reviewBank(D.res), pend = bank.filter(x => !x.done).length, mast = bank.filter(x => x.done).length;
   const first = T.slice(0, 3), lastt = T.slice(-3), trend = n >= 4 ? lastt.reduce((a, r) => a + r.skor, 0) / 3 - first.reduce((a, r) => a + r.skor, 0) / 3 : null;
@@ -628,17 +640,53 @@ function dash(dv) {
   const weak = Object.entries(perPack).map(([k, v]) => [k, Math.max(...v)]).sort((a, b) => a[1] - b[1])[0];
   const hh = t => { const h = Math.floor(t / 3600), m = Math.round(t % 3600 / 60); return h ? `${h} j ${m} m` : `${m} m` };
   app.innerHTML = `<div class="dhead"><div><h2>Kemajuan ${esc(D.user.nama)}</h2><p class="mute">${esc([D.user.kelas && 'Kelas ' + D.user.kelas, D.user.sekolah].filter(Boolean).join(' · ')) || '@' + esc(D.user.username)}</p>${D.back ? '<button class="btn sm" id="bk" style="margin-top:8px">← Kembali ke rekap</button>' : ''}</div></div>
+  ${dTabs('utama')}
   ${n ? '' : `<div class="empty"><b>Belum ada latihan yang tercatat.</b>${D.back ? '' : '<p>Kerjakan satu paket sampai selesai; skornya akan muncul di sini.</p><button class="btn p" id="goL2">Mulai latihan</button>'}</div>`}
-  <div class="tiles"><div><small>Latihan selesai</small><b>${n}</b></div><div><small>Rata-rata skor</small><b>${n ? num(avg) : '–'}</b></div><div><small>Skor terbaik</small><b>${n ? num(best) : '–'}</b></div><div><small>Waktu belajar</small><b>${hh(time)}</b></div><div><small>Soal ulang menunggu</small><b>${pend}</b></div><div><small>Soal sudah dikuasai</small><b>${mast}</b></div></div>
+  <div class="tiles"><div><small>Latihan selesai</small><b>${n}</b></div><div><small>Rata-rata skor</small><b>${n ? num(avg) : '–'}</b></div><div><small>Skor terbaik</small><b>${n ? num(best) : '–'}</b></div><div><small>Waktu belajar</small><b>${hh(time)}</b></div></div>
   ${n ? `<p class="insight">${trend == null ? 'Kerjakan minimal 4 latihan untuk melihat tren skor.' : trend >= 0 ? `Rata-rata 3 latihan terakhir <b>naik ${num(trend)} poin</b> dibanding 3 latihan pertama.` : `Rata-rata 3 latihan terakhir <b>turun ${num(-trend)} poin</b> dibanding 3 latihan pertama. Coba pelajari ulang pembahasan.`}${weak && Object.keys(perPack).length > 1 ? ` Paket yang paling perlu dikuatkan: <b>${esc(SUB[weak[0].split('|')[0]].short + ' ' + P(...weak[0].split('|')).n)}</b> (skor terbaik ${num(weak[1])}).` : ''}${pend ? ` Ada <b>${pend} soal</b> di Soal Ulang.` : ''}</p>
   <section class="panel"><div class="ph"><h3>Skor setiap latihan</h3></div>${lineChart(T.map((r, i) => n <= 10 ? dstr(r.ts) : 'Ke-' + (i + 1)), T.map(r => r.skor), T.map(r => (SUB[r.subj] || {}).col || '#888'))}</section>` : ''}
   ${Object.entries(SUB).filter(([, s]) => s.packs.length).map(([k, s]) => `<section class="panel"><div class="ph"><h3>${mName(k)}</h3><small class="mute">skor terbaik per paket</small></div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(92px,1fr))">${s.packs.map(p => { const v = perPack[k + '|' + p.id]; const b2 = v ? Math.max(...v) : null; return `<div style="border:1.5px solid ${b2 == null ? 'var(--line)' : b2 >= 70 ? 'var(--ok)' : b2 >= 50 ? 'var(--half)' : 'var(--no)'};border-radius:12px;padding:8px;text-align:center"><small class="mute">${p.n}</small><br><b>${b2 == null ? '–' : num(b2)}</b></div>` }).join('')}</div></section>`).join('')}
   <section class="panel"><div class="ph"><h3>Riwayat latihan</h3>${n ? dlBtns('dh') : ''}</div><div class="tw"><table class="hist"><thead><tr><th>Waktu</th><th>Paket</th><th>Skor</th><th>Benar</th><th>Durasi</th></tr></thead><tbody>${T.slice().reverse().map(r => `<tr><td>${dfull(r.ts)}</td><td>${esc(r.paket)}</td><td><b>${num(r.skor)}</b>${r.habis ? ' ⏱' : ''}</td><td>${r.benar}/${r.n}</td><td>${fmt(r.durasi || 0)}</td></tr>`).join('') || '<tr><td colspan="5" class="mute">Belum ada data</td></tr>'}</tbody></table></div></section>`;
   const bk = document.getElementById('bk'); if (bk) bk.onclick = () => admin(true);
   const gl = document.getElementById('goL2'); if (gl) gl.onclick = latihan;
+  bindTabs(dv);
   if (n) { const hrows = [['Waktu', 'Mapel', 'Paket', 'Skor', 'Benar', 'Jumlah soal', 'Durasi (menit)']].concat(T.map(r => [dfull(r.ts), r.mapel || '', r.paket || '', r.skor, r.benar, r.n, Math.round((r.durasi || 0) / 6) / 10])), fn = 'riwayat-' + D.user.username, ttlR = 'Riwayat latihan ' + D.user.nama, subR = [D.user.kelas && 'Kelas ' + D.user.kelas, D.user.sekolah].filter(Boolean).join(' · ') || '@' + D.user.username;
     document.getElementById('dhC').onclick = () => csv(hrows, fn + '.csv'); document.getElementById('dhX').onclick = () => xlsx([{ name: 'Riwayat', rows: hrows }], fn + '.xlsx');
     document.getElementById('dhP').onclick = () => pdfReport(ttlR, subR + ` · ${n} latihan · rata-rata ${num(avg)}`, [{ h: 'Riwayat latihan', rows: hrows }]) }
+  scrollTo(0, 0);
+}
+
+const dTabs = on => `<div class="tabs" style="max-width:460px;margin:4px 0 14px"><button type="button" data-dt="utama" class="${on === 'utama' ? 'on' : ''}">📈 Latihan utama</button><button type="button" data-dt="ulang" class="${on === 'ulang' ? 'on' : ''}">↻ Soal Ulang</button></div>`;
+const bindTabs = dv => app.querySelectorAll('[data-dt]').forEach(b => b.onclick = () => dash(dv, b.dataset.dt));
+// Dashboard khusus Soal Ulang (terpisah dari nilai latihan utama)
+function dashU(dv, D) {
+  const U = ulangSesi(D.res), n = U.length, avg = n ? U.reduce((a, r) => a + r.skor, 0) / n : 0, best = n ? Math.max(...U.map(r => r.skor)) : 0;
+  const totQ = U.reduce((a, r) => a + r.n, 0), totB = U.reduce((a, r) => a + r.benar, 0);
+  const bank = reviewBank(D.res), pend = bank.filter(x => !x.done).length, mast = bank.filter(x => x.done).length, all = pend + mast;
+  const pct = all ? Math.round(mast / all * 100) : 0, last = U[n - 1], prev = U[n - 2];
+  const perf = U.filter(r => r.skor === 100).length;
+  const me = !D.back, kamu = me ? 'kamu' : esc(D.user.nama);
+  let ins = '';
+  if (n) {
+    ins = `Dari ${all} soal yang pernah salah, <b>${mast} soal (${pct}%) sudah ${me ? 'kamu ' : ''}kuasai</b>.`;
+    if (prev) ins += last.skor > prev.skor ? ` Skor sesi terakhir <b>naik ${num(last.skor - prev.skor)} poin</b> dari sesi sebelumnya. 🔥` : last.skor < prev.skor ? ` Skor sesi terakhir turun ${num(prev.skor - last.skor)} poin; pelajari lagi pembahasannya, lalu coba lagi.` : ' Skor sesi terakhir sama dengan sesi sebelumnya.';
+    if (perf) ins += ` Sudah <b>${perf}× skor sempurna</b> di sesi Soal Ulang. 🏆`;
+    if (pend) ins += ` Masih ada <b>${pend} soal</b> menunggu diulang.`; else ins += ` Tidak ada soal yang menunggu. Mantap!`;
+  }
+  app.innerHTML = `<div class="dhead"><div><h2>Soal Ulang ${esc(D.user.nama)}</h2><p class="mute">Skor di sini hanya dari sesi Soal Ulang dan tidak dicampur dengan nilai latihan utama. Tiap sesi dinilai 0–100 sesuai banyak soal yang diulang.</p>${D.back ? '<button class="btn sm" id="bk" style="margin-top:8px">← Kembali ke rekap</button>' : ''}</div></div>
+  ${dTabs('ulang')}
+  <div class="tiles"><div><small>Sesi soal ulang</small><b>${n}</b></div><div><small>Rata-rata skor ulang</small><b>${n ? num(avg) : '–'}</b></div><div><small>Skor ulang terbaik</small><b>${n ? num(best) : '–'}</b></div><div><small>Soal dikerjakan ulang</small><b>${totQ}</b></div><div><small>Soal sudah dikuasai</small><b>${mast}</b></div><div><small>Menunggu diulang</small><b>${pend}</b></div></div>
+  ${all ? `<section class="panel"><div class="ph"><h3>Soal yang sudah dikuasai</h3><small class="mute">${mast} dari ${all} soal yang pernah salah</small></div><div class="prog" style="height:14px;border-radius:99px"><i style="width:${pct}%;background:var(--ok)"></i></div><p class="mute" style="margin:8px 0 0">${pct}% · ${pct >= 100 ? 'Semua sudah dikuasai! 🎉' : pct >= 70 ? 'Sedikit lagi semua dikuasai!' : pct >= 40 ? 'Separuh jalan, terus semangat!' : 'Ayo mulai kuasai satu per satu.'}</p></section>` : ''}
+  ${n ? `<p class="insight">${ins}</p>
+  <section class="panel"><div class="ph"><h3>Skor setiap sesi Soal Ulang</h3></div>${lineChart(U.map((r, i) => n <= 10 ? dstr(r.ts) : 'Ke-' + (i + 1)), U.map(r => r.skor), U.map(() => '#ff922b'))}</section>
+  <section class="panel"><div class="ph"><h3>Riwayat sesi Soal Ulang</h3>${dlBtns('du')}</div><div class="tw"><table class="hist"><thead><tr><th>Waktu</th><th>Mapel</th><th>Jumlah soal</th><th>Benar</th><th>Skor</th><th>Durasi</th></tr></thead><tbody>${U.slice().reverse().map(r => `<tr><td>${dfull(r.ts)}</td><td>${esc(r.mapel || '')}</td><td>${r.n}</td><td>${r.benar}</td><td><b>${num(r.skor)}</b>${r.habis ? ' ⏱' : ''}</td><td>${fmt(r.durasi || 0)}</td></tr>`).join('')}</tbody></table></div><p class="mute" style="margin:8px 0 0">Total ${totB} dari ${totQ} soal berhasil dijawab benar saat diulang.</p></section>`
+  : `<div class="empty"><b>Belum ada sesi Soal Ulang.</b>${me ? `<p>${pend ? `Ada ${pend} soal yang menunggu diulang. Kerjakan satu sesi, skornya akan muncul di sini.` : 'Soal yang salah saat latihan akan masuk ke Soal Ulang. Kerjakan sesinya, skornya muncul di sini.'}</p><button class="btn p" id="goU2">Ke Soal Ulang</button>` : ''}</div>`}`;
+  const bk = document.getElementById('bk'); if (bk) bk.onclick = () => admin(true);
+  const gu = document.getElementById('goU2'); if (gu) gu.onclick = ulang;
+  bindTabs(dv);
+  if (n) { const rows = [['Waktu', 'Mapel', 'Jumlah soal', 'Benar', 'Skor', 'Durasi (menit)']].concat(U.map(r => [dfull(r.ts), r.mapel || '', r.n, r.benar, r.skor, Math.round((r.durasi || 0) / 6) / 10])), fn = 'soal-ulang-' + D.user.username;
+    document.getElementById('duC').onclick = () => csv(rows, fn + '.csv'); document.getElementById('duX').onclick = () => xlsx([{ name: 'Soal Ulang', rows }], fn + '.xlsx');
+    document.getElementById('duP').onclick = () => pdfReport('Riwayat Soal Ulang ' + D.user.nama, `${n} sesi · rata-rata ${num(avg)} · ${mast} soal dikuasai`, [{ h: 'Riwayat sesi Soal Ulang', rows }]) }
   scrollTo(0, 0);
 }
 
